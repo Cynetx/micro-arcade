@@ -4,7 +4,7 @@
 
 **۵ بازی جمع‌وجور. ۰ سرور. ۱ ورکر.**
 
-یه مینی‌اپ تلگرامیه که بیرون از تلگرام هم مثل یه سایت معمولی اجرا می‌شه؛ پنج بازی بامزه که همه‌شون با یه Cloudflare Worker و بدون هیچ سروری کار می‌کنن و جدول امتیازشون هم روی D1 نگه داشته می‌شه.
+یک مینی‌اپ تلگرامی با پنج بازی، بدون سرور؛ با یک Cloudflare Worker و جدول امتیاز روی D1. هم داخل تلگرام کار می‌کند، هم در مرورگر.
 
 [![Telegram Mini App](https://img.shields.io/badge/Telegram-Mini%20App-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots/webapps)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
@@ -22,26 +22,33 @@
 
 <div dir="rtl">
 
-## ✨ میکرو آرکید چیه؟
+## ✨ میکرو آرکید چیست؟
 
-**میکرو آرکید** یه مینی‌اپ تلگرامیه که تو هر مرورگر مدرنی هم اجرا می‌شه: پنج بازی مختلف، با یه Worker و بدون هیچ سروری. نه VPS، نه داکر، نه توکن رباتی که تو فرانت‌اند لو بره.
+یک مینی‌اپ تلگرامی با پنج بازی مختلف که روی یک Cloudflare Worker اجرا می‌شود؛ بدون VPS، بدون داکر و بدون توکن ربات در فرانت‌اند. توکن ربات فقط در Secretهای Worker نگه داشته می‌شود.
 
-- 🎮 **پنج بازی، پنج حال‌وهوا** — تایمینگ، فیزیک، ریتم، رفلکس و دقت؛ همه فقط با یه انگشت.
-- ⚡ **سبک و سریع** — کل سایت حدود ۰٫۷ مگابایته؛ هیچ عکس یا فایل صوتی‌ای دانلود نمی‌شه، چون همه‌چیز با Canvas و SVG کشیده می‌شه و صداها با WebAudio ساخته می‌شن.
-- 🏆 **جدول امتیاز واقعی** — Worker هر دور بازی رو امضا می‌کنه، امتیاز رو می‌ریزه تو D1 و جدول روزانه و کلی رو تحویل می‌ده.
-- 🌍 **دو زبانه** — رابطش هم فارسیه هم انگلیسی؛ فارسیش کاملاً راست‌به‌چپه با اعداد و تاریخ فارسی.
-- 🕹️ **بدون تلگرام هم کار می‌کنه** — تو هر مرورگری، روی موبایل، یا حتی روی یه هاست استاتیک بدون بک‌اند.
-- 🤖 **ربات و مینی‌اپ با هم روی یه Worker** — توکن رباتت رو بده به Worker تا خودش وب‌هوک رو ثبت کنه، به `/start` و `/play` جواب بده و دکمهٔ Play رو به بازی وصل کنه.
+- 🎮 **پنج بازی، پنج سبک:** تایمینگ، فیزیک، ریتم، رفلکس و دقت؛ همه با یک انگشت.
+
+- ⚡ **حجم کم:** کل سایت حدود ۰٫۷ مگابایت است؛ گرافیک با `Canvas` و `SVG` کشیده می‌شود و صداها با `WebAudio` ساخته می‌شوند.
+
+- 🏆 **جدول امتیاز:** Worker هر دور را امضا می‌کند، امتیاز را در `D1` ذخیره می‌کند و جدول روزانه و کلی را برمی‌گرداند.
+
+- 🌍 **دو زبانه:** رابط فارسی (راست‌به‌چپ) و انگلیسی.
+
+- 🕹️ **خارج از تلگرام هم کار می‌کند:** در مرورگر، موبایل یا یک هاست استاتیک.
+
+- 🤖 **ربات روی همان Worker:** با ثبت توکن ربات، Worker وبهوک را ثبت می‌کند، به `/start` و `/play` در چت خصوصی جواب می‌دهد و دکمهٔ `Play` را به بازی وصل می‌کند.
+
+---
 
 ## 🕹️ پنج بازی
 
-| # | بازی | سبک | کنترل | در یک خط |
+| # | بازی | سبک | کنترل | توضیح |
 |---|---|---|---|---|
-| ۰۱ | **کباب‌چی** · Kabob Rush | تایمینگ | لمس · `1 2 3` · `Space` | سیخ رو دقیقاً وقتی رسید به ناحیهٔ سبز برگردون؛ اگه هر دو طرف بی‌نقص باشه، پاداش آشپز رو می‌گیری |
-| ۰۲ | **گردباد کوچک** · Tiny Tornado | فیزیک و رشد | کشیدن · `WASD` یا کلیدهای جهت | از یه برگ شروع کن و کل شهر بازی رو ببلع؛ چرخ‌فلک رو هم قبل از تموم شدن وقت بخور |
-| ۰۳ | **سوموی جیبی** · Pocket Sumo | ریتم و رفلکس | لمس · `Space` / `Enter` | روی ضرب بزن و با «دوکوی» حریف رو از حلقه بنداز بیرون |
-| ۰۴ | **خفاش پژواک** · Echo Bat | رفلکس و حافظه | نگه‌داشتن · `Space` یا لمس | غار تاریکه؛ هر بار که صدا می‌دی، دیوارها و کرم‌های شب‌تاب برای یه لحظه پیدا می‌شن |
-| ۰۵ | **آرایشگاه پشمی** · Woolly Barber | دقت و آرامش | کشیدن موس · `Space` / `Enter` | پشم‌های بیرون خط رو بچین و زودتر از بقیه DONE رو بزن تا پاداش سرعت بگیری |
+| ۰۱ | **کباب‌چی** (Kabob Rush) | تایمینگ | لمس · `1 2 3` · `Space` | هر سیخ را دقیقاً در ناحیهٔ سبز برگردان؛ هر دو طرف کامل = پاداش آشپز |
+| ۰۲ | **گردباد کوچک** (Tiny Tornado) | فیزیک و رشد | کشیدن · `WASD` یا کلیدهای جهت | از یک برگ شروع کن و کل شهر بازی را ببلع؛ چرخ‌فلک را هم قبل از پایان وقت بخور |
+| ۰۳ | **سوموی جیبی** (Pocket Sumo) | ریتم و رفلکس | لمس · `Space` / `Enter` | روی ضرب بزن و با «دوکوی» حریف را از حلقه بیرون بینداز |
+| ۰۴ | **خفاش پژواک** (Echo Bat) | رفلکس و حافظه | نگه‌داشتن · `Space` یا لمس | غار تاریک است؛ هر بار که صدا می‌دهی، دیوارها و کرم‌های شب‌تاب برای یک لحظه پیدا می‌شوند |
+| ۰۵ | **آرایشگاه پشمی** (Woolly Barber) | دقت و آرامش | کشیدن موس · `Space` / `Enter` | پشم‌های بیرون خط را بچین و زودتر از بقیه `DONE` را بزن |
 
 <p align="center">
   <img src="docs/screenshots/game-kabob.png" width="24%" alt="کباب‌چی" />
@@ -50,97 +57,142 @@
   <img src="docs/screenshots/game-woolly-trim.png" width="24%" alt="آرایشگاه پشمی" />
 </p>
 
-هر روز یه چالش مشترکه: بذر هر پنج بازی از تاریخ UTC ساخته می‌شه، پس همه تو یه روز دقیقاً همون زمین، غار، ریتم و ترتیب گوسفندها رو می‌بینن.
+هر روز یک چالش مشترک است: بذر هر پنج بازی از تاریخ UTC ساخته می‌شود؛ پس همه در یک روز همان زمین، غار، ریتم و ترتیب گوسفندها را می‌بینند.
 
-## 🚀 از صفر تا آنلاین
+---
 
-### 🌐 بدون ترمینال (فقط با موس)
+## 🚀 راه‌اندازی
 
-سریع‌ترین و راحت‌ترین راهه؛ نه ترمینال می‌خوای نه Node. فایل آمادهٔ [`dashboard/worker.js`](dashboard/worker.js) هم Worker رو داره هم کل سایت رو.
+### 🌐 روش اول: بدون ترمینال (فقط با موس)
 
-1. تو داشبورد Cloudflare برو **Workers & Pages → Create → Create Worker**، اسمش رو بذار `micro-arcade` و **Deploy** رو بزن.
-2. برو تو **Edit code** → تو `Explorer` فایل پیش‌فرض `worker.js` رو پاک کن → راست‌کلیک → **Upload** → `dashboard/worker.js` رو بده بالا → **Deploy**.
-3. از منوی **Storage & Databases → D1 SQL Database** یه دیتابیس با اسم `micro-arcade-db` بساز. جدول‌ها اولین بار خودشون ساخته می‌شن.
-4. تو Worker برو **Settings → Bindings → Add → D1 database**؛ اسم متغیر رو بذار **`DB`** و دیتابیس `micro-arcade-db` رو انتخاب کن → **Save/Deploy**.
-5. (خوب‌تره) تو **Settings → Variables and Secrets** یه Secret با اسم `ARCADE_SECRET` اضافه کن.
+فایل آمادهٔ [`dashboard/worker.js`](dashboard/worker.js) هم Worker را دارد و هم کل سایت را.
 
-سایت از همون اول بالا میاد؛ فقط تا وقتی D1 وصل نشده، امتیازها حالت پیش‌نمایش دارن. بعد از وصل کردن D1، اون نشانگر بالای صفحه سبز می‌شه: `WORKER ONLINE · D1 LIVE`.
+1. در داشبورد Cloudflare به `Workers & Pages → Create → Create Worker` برو، نام `micro-arcade` را بگذار و `Deploy` را بزن.
 
-اگه دوست داری قدم‌به‌قدم با اسم همهٔ دکمه‌ها بری جلو، ساختن ربات تو BotFather و رفع مشکل‌های احتمالی، این راهنما رو بخون: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)**
+2. وارد `Edit code` شو؛ در `Explorer` فایل پیش‌فرض `worker.js` را حذف کن، سپس `Upload` را بزن و فایل `dashboard/worker.js` را بده و `Deploy` را بزن.
 
-### 💻 اجرا روی سیستم خودت
+3. از `Storage & Databases → D1 SQL Database` یک دیتابیس با نام `micro-arcade-db` بساز. جدول‌ها در اولین استفاده خودکار ساخته می‌شوند.
 
-چی لازم داری؟ **Node.js 20** به بالا و `npm`.
+4. در Worker به `Settings → Bindings → Add → D1 database` برو؛ نام متغیر را `DB` و دیتابیس را `micro-arcade-db` انتخاب کن و `Save/Deploy` را بزن.
+
+5. اختیاری: در `Settings → Variables and Secrets` یک Secret با نام `ARCADE_SECRET` اضافه کن.
+
+بعد از اتصال D1، نشانگر وضعیت بالای صفحه سبز می‌شود (`D1 LIVE`).
+
+راهنمای کامل با جزئیات، عیب‌یابی و ساخت ربات در BotFather: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)**
+
+### 💻 روش دوم: اجرا روی سیستم خودت
+
+پیش‌نیاز: `Node.js 20+` و `npm`.
+
+<div dir="ltr" align="left">
 
 ```bash
 npm install
 npm run build
-npm run preview        # http://localhost:4173 — بدون بک‌اند هم بازی می‌کنه
+npm run preview
 ```
 
-اگه می‌خوای Worker و D1 رو هم لوکال بالا بیاری:
+</div>
+
+پیش‌نمایش روی `http://localhost:4173` بالا می‌آید و بدون بک‌اند هم کار می‌کند. برای اجرای Worker و `D1` محلی:
+
+<div dir="ltr" align="left">
 
 ```bash
 npm run db:migrate:local
-npm run worker:dev     # http://localhost:8787
+npm run worker:dev
 ```
 
-### ⚡ دیپلوی با Wrangler
+</div>
+
+### ⚡ روش سوم: دیپلوی با Wrangler
+
+<div dir="ltr" align="left">
 
 ```bash
 npx wrangler login
-npx wrangler d1 create micro-arcade-db   # database_id رو بذار تو wrangler.jsonc
+npx wrangler d1 create micro-arcade-db
 npm run build
 npm run db:migrate:remote
-npx wrangler secret put ARCADE_SECRET     # توصیه می‌شه
+npx wrangler secret put ARCADE_SECRET
 npm run worker:deploy
 ```
 
-### 🤖 ربات تلگرام + مینی‌اپ، هر دو روی یه Worker
+</div>
 
-1. تو [@BotFather](https://t.me/BotFather) با دستور `/newbot` یه ربات بساز و توکنش رو بردار (یه رشته شبیه `123456789:AAH...`).
-2. توکن رو به Worker بده:
-   - **از داشبورد:** Worker → **Settings → Variables and Secrets → Add → Secret**؛ اسمش رو بذار **`TELEGRAM_BOT_TOKEN`** و مقدارش رو همون توکن بذار → **Save/Deploy**.
-   - **از ترمینال:** `npx wrangler secret put TELEGRAM_BOT_TOKEN`
-3. یه بار این آدرس رو باز کن (GET کافیه) تا Worker توکن رو چک کنه و خودش وب‌هوک ربات، دکمهٔ **Play** و دستورهای `/play` و `/help` رو ثبت کنه:
-   `https://micro-arcade.<your-subdomain>.workers.dev/api/telegram/setup`
-   جواب موفقش یه چیزی شبیه اینه:
-   ```json
-   {
-     "ok": true,
-     "bot": "@YourBot",
-     "webhook_url": "https://.../api/telegram/webhook",
-     "menu_button": { "type": "web_app", "text": "Play", "web_app": { "url": "https://.../" } },
-     "commands": ["/play", "/help"]
-   }
-   ```
-4. برو تو چت رباتت: `/start` یا `/play` بفرست یا دکمهٔ **Play** رو بزن؛ ربات به زبان تلگرامت (فارسی یا انگلیسی) جواب می‌ده و بازی باز می‌شه.
-5. اگه ترجیح می‌دی دستی باشه، تو BotFather دستور `/newapp` رو بزن و همون آدرس Worker رو بده.
+`database_id` خروجی `d1 create` را در `wrangler.jsonc` بگذار. ست‌کردن `ARCADE_SECRET` توصیه می‌شود.
 
-> ربات هم مثل خود بازی روی همون Worker اجرا می‌شه؛ نه پروسه‌ای که همیشه روشن بمونه، نه سروری برای polling. توکن فقط تو Secretهای Worker می‌مونه و هیچ‌وقت به مرورگر فرستاده نمی‌شه. بدون توکن هم سایت و بازی عادی کار می‌کنن؛ `/api/telegram/setup` فقط می‌گه `telegram_not_configured`.
+---
 
-## 🧠 پشت پرده چطوریه؟
+## 🤖 ربات تلگرام روی همان Worker
 
-1. **فرانت‌اند ساده و استاتیک:** بازی‌ها با Canvas 2D اجرا می‌شن، صداها با WebAudio ساخته می‌شن و کل خروجی `dist/` از سرورهای لبهٔ Cloudflare سرو می‌شه.
-2. **فقط یه Worker:** مسیرهای `/api/*` توکن امضاشدهٔ HMAC می‌سازن، امتیازها رو چک می‌کنن، می‌ریزنشون تو D1 و جدول روزانه و کلی رو برمی‌گردونن.
-3. **همیشه قابل بازی:** اگه Worker در دسترس نباشه، بازی با بذر محلی ادامه پیدا می‌کنه و امتیازها موقتاً رو خود مرورگر می‌مونن.
-4. **ربات هم همون‌جاست:** با ست‌کردن `TELEGRAM_BOT_TOKEN`، مسیر `/api/telegram/webhook` پیام‌های تلگرام رو می‌گیره و ربات با یه دکمهٔ Play جواب می‌ده.
+ربات و مینی‌اپ هر دو با یک Worker اجرا می‌شوند؛ نه سرور جدا و نه پروسهٔ polling.
 
-## 📚 بعدش کجا رو ببینم؟
+**۱. ساخت ربات:** در [@BotFather](https://t.me/BotFather) دستور `/newbot` را بزن و توکن ربات را کپی کن (شبیه `123456789:AAH...`).
 
-- 📖 [راهنمای کامل دیپلوی بدون دستور (فارسی)](DEPLOY_DASHBOARD_FA.md)
-- 🎬 [کیت ساخت ویدیو، تامبنیل و سناریو](VIDEO_KIT.md)
-- 🗂️ [نسخهٔ انگلیسی README](README.en.md)
-- 🧩 [dashboard/worker.js](dashboard/worker.js) — فایل تک‌تیکه برای آپلود تو داشبورد
+**۲. دادن توکن به Worker:** در Worker به `Settings → Variables and Secrets → Add → Secret` برو؛ نام را `TELEGRAM_BOT_TOKEN` و مقدار را توکن بگذار و `Save/Deploy` را بزن. برای روش ترمینالی:
+
+<div dir="ltr" align="left">
+
+```bash
+npx wrangler secret put TELEGRAM_BOT_TOKEN
+```
+
+</div>
+
+**۳. فعال‌سازی:** این آدرس را یک بار باز کن:
+
+<div dir="ltr" align="left">
+
+```text
+https://<your-worker>.workers.dev/api/telegram/setup
+```
+
+</div>
+
+Worker توکن را با تلگرام چک می‌کند، وبهوک را روی `https://<your-worker>.workers.dev/api/telegram/webhook` ثبت می‌کند، دکمهٔ `Play` را به بازی وصل می‌کند و دستورهای `/play` و `/help` را ثبت می‌کند.
+
+**۴. تست:** در چت ربات `/start` یا `/play` بفرست، یا دکمهٔ `Play` را بزن؛ ربات به زبان تلگرامت جواب می‌دهد و بازی باز می‌شود.
+
+برای روش دستی، در BotFather دستور `/newapp` را بزن و آدرس Worker را بده.
+
+> توکن ربات فقط در Secretهای Worker می‌ماند و به مرورگر فرستاده نمی‌شود. بدون توکن هم سایت و بازی کار می‌کنند؛ در این حالت `/api/telegram/setup` پاسخ `telegram_not_configured` می‌دهد.
+
+---
+
+## 🧠 نحوهٔ کار
+
+- **فرانت‌اند استاتیک:** بازی‌ها با `Canvas 2D` اجرا می‌شوند، صداها با `WebAudio` ساخته می‌شوند و خروجی `dist/` از لبهٔ Cloudflare سرو می‌شود.
+
+- **یک Worker:** مسیرهای `/api/*` توکن امضاشدهٔ HMAC می‌سازند، امتیاز را بررسی و در `D1` ذخیره می‌کنند و جدول امتیاز را برمی‌گردانند.
+
+- **ربات (اختیاری):** با ست‌کردن `TELEGRAM_BOT_TOKEN`، مسیر `/api/telegram/webhook` پیام‌های تلگرام را دریافت می‌کند و ربات با یک دکمهٔ بازی جواب می‌دهد.
+
+- **بدون بک‌اند:** اگر Worker در دسترس نباشد، بازی با بذر محلی ادامه پیدا می‌کند و امتیازها در مرورگر می‌مانند.
+
+---
+
+## 📚 مستندات بیشتر
+
+- [راهنمای کامل دیپلوی بدون دستور (فارسی)](DEPLOY_DASHBOARD_FA.md)
+
+- [کیت ساخت ویدیو، تامبنیل و سناریو](VIDEO_KIT.md)
+
+- [نسخهٔ انگلیسی README](README.en.md)
+
+- [dashboard/worker.js](dashboard/worker.js) — فایل تک‌تیکه برای آپلود در داشبورد
+
+---
 
 ## 📄 مجوز
 
-کد پروژه با مجوز **MIT** منتشر شده — [LICENSE](LICENSE). فونت‌های Bricolage Grotesque، Space Grotesk، DM Mono و Vazirmatn هم با مجوز SIL OFL داخل پروژه هستن.
+کد پروژه با مجوز **MIT** منتشر شده است؛ [LICENSE](LICENSE). فونت‌های Bricolage Grotesque، Space Grotesk، DM Mono و Vazirmatn با مجوز SIL OFL همراه پروژه هستند.
 
 </div>
 
 <div align="center">
 
-**با ❤️ برای تلگرام و وب ساخته شده**
+**ساخته‌شده با ❤️ برای تلگرام و وب**
 
 </div>
