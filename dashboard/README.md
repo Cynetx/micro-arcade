@@ -1,28 +1,25 @@
-# `dashboard/worker.js` — the zero-CLI edition
+# `dashboard/worker.js` — the zero-CLI edition (bot + game in one file)
 
 One self-contained Cloudflare Worker file (≈ 0.8 MB) that contains **everything**:
 
-- the full API (`/api/health`, `/api/daily`, `/api/run/start`, `/api/score`, `/api/leaderboard`)
-- the whole static frontend, embedded: HTML, hashed JS/CSS, fonts and favicon (fonts are base64, decoded on first request)
+- the Telegram bot webhook (`/api/telegram/webhook`) and setup helper (`/api/telegram/setup`),
+- the full API (`/api/health`, `/api/daily`, `/api/run/start`, `/api/score`, `/api/leaderboard`),
+- the whole game frontend, embedded: HTML, hashed JS/CSS, fonts and favicon (fonts are base64, decoded on first request).
 
-Use this when you want to deploy **without a terminal** — just upload `worker.js` in the Cloudflare dashboard.
+Use this to deploy the **Telegram bot + mini game together without a terminal**.
 
-## Deploy in 4 UI steps
+## Deploy the bot + mini game in 7 UI steps
 
 1. **Workers & Pages → Create → Create Worker** → name it `micro-arcade` → **Deploy**.
 2. Open **Edit code** → `Explorer` → delete the default `worker.js` → right-click → **Upload** → choose this `dashboard/worker.js` → **Deploy**. (The file must be named `worker.js`.)
 3. **Storage & Databases → D1 SQL Database → Create** → name `micro-arcade-db`. No SQL needed: the Worker creates the `scores` table and indexes itself on first use.
 4. Worker → **Settings → Bindings → Add → D1 database** → Variable name **`DB`** → select `micro-arcade-db` → Save/Deploy.
 
-Reload the Worker URL: the status pill turns green (`WORKER ONLINE · … MS · D1 LIVE`) and scores now land on the global board.
+   Reload the Worker URL: the status pill turns green (`WORKER ONLINE · … MS · D1 LIVE`) and scores now land on the global board.
 
-Optional: **Settings → Variables and Secrets → Add → Secret** `ARCADE_SECRET` (recommended).
-
-## Deploy the bot + mini app together (optional)
-
-1. In [@BotFather](https://t.me/BotFather) run `/newbot` (or pick an existing bot) and copy its token, e.g. `123456789:AAH...`.
-2. Worker → **Settings → Variables and Secrets → Add → Secret**: name **`TELEGRAM_BOT_TOKEN`**, value = your bot token → **Save/Deploy**.
-3. Open `https://<your-worker-url>/api/telegram/setup` once in your browser (GET is fine, `curl -X POST` works too). The Worker checks the token and sets up everything in one go:
+5. Recommended: **Settings → Variables and Secrets → Add → Secret** `ARCADE_SECRET`.
+6. In [@BotFather](https://t.me/BotFather) send `/newbot` (or pick an existing bot) and copy its token. Then in the Worker go to **Settings → Variables and Secrets → Add → Secret**: name **`TELEGRAM_BOT_TOKEN`**, value = your bot token → **Save/Deploy**.
+7. Open `https://<your-worker-url>/api/telegram/setup` once in your browser (GET is fine; `curl -X POST` works too). The Worker checks the token and sets up everything in one go:
    - registers the webhook at `https://<your-worker-url>/api/telegram/webhook` — the bot runs inside this same Worker (no separate server, no polling);
    - sets the bot's **Play** menu button to your game;
    - registers the `/play` and `/help` commands.
@@ -39,9 +36,9 @@ Optional: **Settings → Variables and Secrets → Add → Secret** `ARCADE_SECR
    }
    ```
 
-4. Open the bot chat, send `/start` or `/play` (or tap **Play**): the bot replies in Persian or English based on your Telegram language and sends a button that opens the game. Prefer doing it by hand? Use BotFather `/newapp` with the same Worker URL.
+   Now open the bot chat, send `/start` or `/play` (or tap **Play**): the bot replies in Persian or English based on your Telegram language and sends a button that opens the game. Prefer doing it by hand? Use BotFather `/newapp` with the same Worker URL.
 
-The token stays in Worker secrets and never reaches the browser. Everything works without it; it only turns on the bot. If you skip it, `/api/telegram/setup` replies `telegram_not_configured`.
+The token stays in Worker secrets and never reaches the browser. Everything works without it; if you skip the token, the game still runs in a browser but the bot stays silent and `/api/telegram/setup` replies `telegram_not_configured`.
 
 📖 Full Persian walkthrough with every button, troubleshooting and BotFather steps: [`../DEPLOY_DASHBOARD_FA.md`](../DEPLOY_DASHBOARD_FA.md).
 

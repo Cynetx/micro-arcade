@@ -4,7 +4,7 @@
 
 **۵ بازی جمع‌وجور. ۰ سرور. ۱ ورکر.**
 
-یک مینی‌اپ تلگرامی با پنج بازی، بدون سرور؛ با یک Cloudflare Worker و جدول امتیاز روی D1. هم داخل تلگرام کار می‌کند، هم در مرورگر.
+یک بازی مینی‌اپ داخل ربات‌های تلگرام (Telegram Mini App) با پنج بازی؛ ربات و بازی هر دو روی یک Cloudflare Worker اجرا می‌شوند — بدون VPS، بدون سرور و بدون توکن ربات در فرانت‌اند.
 
 [![Telegram Mini App](https://img.shields.io/badge/Telegram-Mini%20App-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots/webapps)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
@@ -24,19 +24,19 @@
 
 ## ✨ میکرو آرکید چیست؟
 
-یک مینی‌اپ تلگرامی با پنج بازی مختلف که روی یک Cloudflare Worker اجرا می‌شود؛ بدون VPS، بدون داکر و بدون توکن ربات در فرانت‌اند. توکن ربات فقط در Secretهای Worker نگه داشته می‌شود.
+میکرو آرکید یک **بازی مینی‌اپ داخل ربات تلگرام** است: پنج بازی مختلف که داخل ربات باز می‌شوند و ربات هم روی همان Cloudflare Worker اجرا می‌شود. بدون VPS، بدون داکر و بدون توکن ربات در فرانت‌اند؛ توکن ربات فقط در Secretهای Worker نگه داشته می‌شود.
 
 🎮 **پنج بازی، پنج سبک:** تایمینگ، فیزیک، ریتم، رفلکس و دقت؛ همه با یک انگشت.
 
-⚡ **حجم کم:** کل سایت حدود ۰٫۷ مگابایت است؛ گرافیک با `Canvas` و `SVG` کشیده می‌شود و صداها با `WebAudio` ساخته می‌شوند.
+🤖 **ربات و بازی با هم روی یک Worker:** ربات به `/start`، `/play` و `/help` در چت خصوصی جواب می‌دهد و دکمهٔ `Play` را برای باز کردن بازی می‌فرستد.
 
 🏆 **جدول امتیاز:** Worker هر دور را امضا می‌کند، امتیاز را در `D1` ذخیره می‌کند و جدول روزانه و کلی را برمی‌گرداند.
 
+⚡ **حجم کم:** کل بازی حدود ۰٫۷ مگابایت است؛ گرافیک با `Canvas` و `SVG` کشیده می‌شود و صداها با `WebAudio` ساخته می‌شوند.
+
 🌍 **دو زبانه:** رابط فارسی راست‌به‌چپ و رابط انگلیسی.
 
-🕹️ **خارج از تلگرام هم کار می‌کند:** در مرورگر، موبایل یا یک هاست استاتیک.
-
-🤖 **ربات روی همان Worker:** با ثبت توکن ربات، Worker وبهوک را ثبت می‌کند، به `/start` و `/play` در چت خصوصی جواب می‌دهد و دکمهٔ `Play` را به بازی وصل می‌کند.
+🕹️ **در مرورگر هم باز می‌شود:** اگر لینک Worker را بیرون تلگرام باز کنی، بازی‌ها بدون بک‌اند هم کار می‌کنند.
 
 ---
 
@@ -61,87 +61,25 @@
 
 ---
 
-## 🚀 راه‌اندازی
+## 🚀 راه‌اندازی کامل: از صفر تا ربات تلگرام
 
-### 🌐 روش اول: بدون ترمینال، فقط با موس
+همهٔ کارها را می‌شود فقط با موس در داشبورد Cloudflare انجام داد؛ نه ترمینال لازم است، نه نصب Node. فایل آمادهٔ [`dashboard/worker.js`](dashboard/worker.js) هم ربات را دارد، هم کل بازی را.
 
-فایل آمادهٔ [`dashboard/worker.js`](dashboard/worker.js) هم Worker را دارد و هم کل سایت را.
+**گام ۱ — ساخت Worker:** در داشبورد Cloudflare به مسیر `Workers & Pages → Create → Create Worker` برو، نام `micro-arcade` را بگذار و `Deploy` را بزن.
 
-**گام ۱:** در داشبورد Cloudflare به مسیر `Workers & Pages → Create → Create Worker` برو، نام `micro-arcade` را بگذار و `Deploy` را بزن.
+**گام ۲ — آپلود بازی:** وارد `Edit code` شو؛ در `Explorer` فایل پیش‌فرض `worker.js` را حذف کن، `Upload` را بزن و فایل `dashboard/worker.js` را آپلود کن، بعد `Deploy` را بزن.
 
-**گام ۲:** وارد `Edit code` شو، در `Explorer` فایل پیش‌فرض `worker.js` را حذف کن، سپس `Upload` را بزن و فایل آماده را آپلود کن و `Deploy` را بزن.
+**گام ۳ — ساخت دیتابیس D1:** از مسیر `Storage & Databases → D1 SQL Database` یک دیتابیس با نام `micro-arcade-db` بساز. جدول‌ها در اولین استفاده خودکار ساخته می‌شوند.
 
-**گام ۳:** از مسیر `Storage & Databases → D1 SQL Database` یک دیتابیس با نام `micro-arcade-db` بساز. جدول‌ها در اولین استفاده خودکار ساخته می‌شوند.
+**گام ۴ — اتصال D1 به Worker:** در Worker به مسیر `Settings → Bindings → Add → D1 database` برو؛ نام متغیر را `DB` و دیتابیس را `micro-arcade-db` انتخاب کن و `Save/Deploy` را بزن.
 
-**گام ۴:** در Worker به مسیر `Settings → Bindings → Add → D1 database` برو؛ نام متغیر را `DB` و دیتابیس را `micro-arcade-db` انتخاب کن و `Save/Deploy` را بزن.
+**گام ۵ — رمز امضا:** در `Settings → Variables and Secrets` یک Secret با نام `ARCADE_SECRET` بساز (توصیه می‌شود). بعد از این گام، نشانگر وضعیت بالای بازی سبز می‌شود و `D1 LIVE` را نشان می‌دهد.
 
-**گام ۵:** اختیاری است؛ در `Settings → Variables and Secrets` یک Secret با نام `ARCADE_SECRET` اضافه کن.
+**گام ۶ — ساخت ربات تلگرام:** در [@BotFather](https://t.me/BotFather) دستور `/newbot` را بزن و توکن ربات را کپی کن؛ چیزی شبیه `123456789:AAH...` است.
 
-بعد از اتصال D1، نشانگر وضعیت بالای صفحه سبز می‌شود و `D1 LIVE` را نشان می‌دهد.
+**گام ۷ — دادن توکن ربات به Worker:** در Worker به مسیر `Settings → Variables and Secrets → Add → Secret` برو؛ نام را `TELEGRAM_BOT_TOKEN` و مقدار را توکن بگذار و `Save/Deploy` را بزن.
 
-راهنمای کامل با جزئیات، عیب‌یابی و ساخت ربات در BotFather: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)**
-
-### 💻 روش دوم: اجرا روی سیستم خودت
-
-برای اجرا به `Node.js 20+` و `npm` نیاز داری.
-
-<div dir="ltr" align="left">
-
-```bash
-npm install
-npm run build
-npm run preview
-```
-
-</div>
-
-پیش‌نمایش روی `http://localhost:4173` بالا می‌آید و بدون بک‌اند هم کار می‌کند. برای اجرای Worker و `D1` محلی:
-
-<div dir="ltr" align="left">
-
-```bash
-npm run db:migrate:local
-npm run worker:dev
-```
-
-</div>
-
-### ⚡ روش سوم: دیپلوی با Wrangler
-
-<div dir="ltr" align="left">
-
-```bash
-npx wrangler login
-npx wrangler d1 create micro-arcade-db
-npm run build
-npm run db:migrate:remote
-npx wrangler secret put ARCADE_SECRET
-npm run worker:deploy
-```
-
-</div>
-
-مقدار `database_id` که دستور `d1 create` چاپ می‌کند را در `wrangler.jsonc` بگذار. ست‌کردن `ARCADE_SECRET` هم توصیه می‌شود.
-
----
-
-## 🤖 ربات تلگرام روی همان Worker
-
-ربات و مینی‌اپ هر دو با یک Worker اجرا می‌شوند؛ بدون سرور جدا و بدون پروسهٔ polling.
-
-**۱) ساخت ربات:** در [@BotFather](https://t.me/BotFather) دستور `/newbot` را بزن و توکن ربات را کپی کن؛ چیزی شبیه `123456789:AAH...` است.
-
-**۲) دادن توکن به Worker:** در Worker به مسیر `Settings → Variables and Secrets → Add → Secret` برو؛ نام را `TELEGRAM_BOT_TOKEN` و مقدار را توکن بگذار و `Save/Deploy` را بزن. برای روش ترمینالی:
-
-<div dir="ltr" align="left">
-
-```bash
-npx wrangler secret put TELEGRAM_BOT_TOKEN
-```
-
-</div>
-
-**۳) فعال‌سازی:** این آدرس را یک بار باز کن:
+**گام ۸ — فعال‌سازی ربات:** این آدرس را یک بار باز کن:
 
 <div dir="ltr" align="left">
 
@@ -153,11 +91,56 @@ https://<your-worker>.workers.dev/api/telegram/setup
 
 این Worker توکن را با تلگرام چک می‌کند، وبهوک را روی مسیر `/api/telegram/webhook` ثبت می‌کند، دکمهٔ `Play` را به بازی وصل می‌کند و دستورهای `/play` و `/help` را ثبت می‌کند.
 
-**۴) تست:** در چت ربات `/start` یا `/play` بفرست، یا دکمهٔ `Play` را بزن؛ ربات به زبان تلگرامت جواب می‌دهد و بازی باز می‌شود.
+**گام ۹ — شروع بازی در تلگرام:** در چت ربات `/start` یا `/play` بفرست، یا دکمهٔ `Play` را بزن؛ ربات به زبان تلگرامت جواب می‌دهد و بازی باز می‌شود.
 
-برای روش دستی، در BotFather دستور `/newapp` را بزن و آدرس Worker را بده.
+اگر بخواهی مینی‌اپ را دستی ثبت کنی، در BotFather دستور `/newapp` را بزن و آدرس Worker را بده.
 
-> توکن ربات فقط در Secretهای Worker می‌ماند و به مرورگر فرستاده نمی‌شود. بدون توکن هم سایت و بازی کار می‌کنند؛ در این حالت `/api/telegram/setup` پاسخ `telegram_not_configured` می‌دهد.
+> توکن ربات فقط در Secretهای Worker می‌ماند و به مرورگر فرستاده نمی‌شود. بدون توکن ربات، خود بازی در مرورگر کار می‌کند ولی ربات جواب نمی‌دهد؛ در این حالت `/api/telegram/setup` پاسخ `telegram_not_configured` می‌دهد. اگر بعداً ربات را عوض کردی، توکن جدید را بگذار و دوباره آدرس فعال‌سازی را باز کن.
+
+راهنمای کامل با جزئیات، عیب‌یابی و همهٔ دکمه‌های Cloudflare: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)**
+
+### 💻 اجرا و دیپلوی با ترمینال (برای توسعه)
+
+برای اجرا روی سیستم خودت به `Node.js 20+` و `npm` نیاز داری:
+
+<div dir="ltr" align="left">
+
+```bash
+npm install
+npm run build
+npm run preview
+```
+
+</div>
+
+پیش‌نمایش روی `http://localhost:4173` بالا می‌آید. برای اجرای Worker و `D1` محلی:
+
+<div dir="ltr" align="left">
+
+```bash
+npm run db:migrate:local
+npm run worker:dev
+```
+
+</div>
+
+برای دیپلوی با Wrangler:
+
+<div dir="ltr" align="left">
+
+```bash
+npx wrangler login
+npx wrangler d1 create micro-arcade-db
+npm run build
+npm run db:migrate:remote
+npx wrangler secret put ARCADE_SECRET
+npx wrangler secret put TELEGRAM_BOT_TOKEN
+npm run worker:deploy
+```
+
+</div>
+
+مقدار `database_id` که دستور `d1 create` چاپ می‌کند را در `wrangler.jsonc` بگذار. بعد از دیپلوی یک بار آدرس `/api/telegram/setup` را روی دامنهٔ Worker باز کن تا ربات فعال شود. ست‌کردن `ARCADE_SECRET` هم توصیه می‌شود.
 
 ---
 
@@ -167,7 +150,7 @@ https://<your-worker>.workers.dev/api/telegram/setup
 
 **یک Worker:** مسیرهای `/api/*` توکن امضاشدهٔ HMAC می‌سازند، امتیاز را بررسی و در `D1` ذخیره می‌کنند و جدول امتیاز را برمی‌گردانند.
 
-**ربات اختیاری:** با ست‌کردن `TELEGRAM_BOT_TOKEN`، مسیر `/api/telegram/webhook` پیام‌های تلگرام را دریافت می‌کند و ربات با یک دکمهٔ بازی جواب می‌دهد.
+**ربات تلگرام:** با ست‌کردن `TELEGRAM_BOT_TOKEN`، مسیر `/api/telegram/webhook` پیام‌های تلگرام را دریافت می‌کند و ربات با یک دکمهٔ بازی جواب می‌دهد؛ نه سرور جدا لازم است نه polling.
 
 **بدون بک‌اند:** اگر Worker در دسترس نباشد، بازی با بذر محلی ادامه پیدا می‌کند و امتیازها در مرورگر می‌مانند.
 
