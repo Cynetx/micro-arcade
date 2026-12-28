@@ -11,7 +11,7 @@ Use this to deploy the **Telegram bot + mini game together without a terminal**.
 ## Deploy the bot + mini game in 7 UI steps
 
 1. **Workers & Pages → Create → Create Worker** → name it `micro-arcade` → **Deploy**.
-2. Open **Edit code** → `Explorer` → delete the default `worker.js` → right-click → **Upload** → choose this `dashboard/worker.js` → **Deploy**. (The file must be named `worker.js`.)
+2. Open **Edit code** → `Explorer` → delete the default `worker.js` → right-click → **Upload** → choose this [`dashboard/worker.js`](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js) → **Deploy**. (The file must be named `worker.js`. You can also open the raw file, copy all the code and paste it into the `worker.js` editor instead of uploading.)
 3. **Storage & Databases → D1 SQL Database → Create** → name `micro-arcade-db`. No SQL needed: the Worker creates the `scores` table and indexes itself on first use.
 4. Worker → **Settings → Bindings → Add → D1 database** → Variable name **`DB`** → select `micro-arcade-db` → Save/Deploy.
 

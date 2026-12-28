@@ -63,11 +63,19 @@
 
 ## 🚀 راه‌اندازی کامل: از صفر تا ربات تلگرام
 
-همهٔ کارها را می‌شود فقط با موس در داشبورد Cloudflare انجام داد؛ نه ترمینال لازم است، نه نصب Node. فایل آمادهٔ [`dashboard/worker.js`](dashboard/worker.js) هم ربات را دارد، هم کل بازی را.
+همهٔ کارها را می‌شود فقط با موس در داشبورد Cloudflare انجام داد؛ نه ترمینال لازم است، نه نصب Node.
+
+**فایل موردنیاز:** فقط همین یک فایل را دانلود کن: [`dashboard/worker.js`](https://github.com/Cynetx/micro-arcade/blob/main/dashboard/worker.js) — [⬇️ دانلود مستقیم](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js). این فایل هم ربات را دارد، هم کل بازی را. فایل‌های zip یا `worker/index.ts` برای آپلود در داشبورد مناسب نیستند؛ `worker/index.ts` فقط سورس برای Wrangler است و کد آمادهٔ Cloudflare Worker همان `dashboard/worker.js` است.
 
 **گام ۱ — ساخت Worker:** در داشبورد Cloudflare به مسیر `Workers & Pages → Create → Create Worker` برو، نام `micro-arcade` را بگذار و `Deploy` را بزن.
 
-**گام ۲ — آپلود بازی:** وارد `Edit code` شو؛ در `Explorer` فایل پیش‌فرض `worker.js` را حذف کن، `Upload` را بزن و فایل `dashboard/worker.js` را آپلود کن، بعد `Deploy` را بزن.
+**گام ۲ — گذاشتن فایل در Cloudflare:** وارد `Edit code` شو؛ در `Explorer` فایل پیش‌فرض `worker.js` را حذف کن. حالا یکی از این دو راه را برو:
+
+**راه اول — آپلود فایل:** روی `Upload` بزن و همان فایل `dashboard/worker.js` را که دانلود کردی انتخاب کن. مطمئن شو اسمش `worker.js` است.
+
+**راه دوم — کپی کد:** لینک [دانلود مستقیم](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js) را باز کن، همهٔ کد را انتخاب و کپی کن و داخل ادیتور `worker.js` در Cloudflare بچسبان.
+
+در هر دو حالت در آخر `Deploy` را بزن.
 
 **گام ۳ — ساخت دیتابیس D1:** از مسیر `Storage & Databases → D1 SQL Database` یک دیتابیس با نام `micro-arcade-db` بساز. جدول‌ها در اولین استفاده خودکار ساخته می‌شوند.
 

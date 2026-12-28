@@ -30,7 +30,7 @@
 ## گام ۰ — پیش‌نیازها
 
 - یک اکانت Cloudflare (رایگان؛ ثبت‌نام در [dash.cloudflare.com](https://dash.cloudflare.com)).
-- فایل **`dashboard/worker.js`** از همین پروژه (در گیت‌هاب: پوشه‌ی `dashboard` → فایل `worker.js` → دکمه‌ی `Raw` یا دانلود؛ مطمئن شو اسم فایل `worker.js` می‌ماند).
+- فایل **`dashboard/worker.js`** از همین پروژه: [⬇️ دانلود مستقیم از گیت‌هاب](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js) یا [صفحهٔ فایل در گیت‌هاب](https://github.com/Cynetx/micro-arcade/blob/main/dashboard/worker.js). مطمئن شو اسم فایل `worker.js` می‌ماند. (فایل‌های zip و `worker/index.ts` برای آپلود در داشبورد مناسب نیستند.)
 - یک مرورگر دسکتاپ (Chrome / Edge / Firefox). رابط Cloudflare انگلیسی است؛ در توضیحات زیر نام دقیق دکمه‌ها را با `English Label` نوشته‌ام.
 
 ---
@@ -56,7 +56,7 @@
 4. در پنل `Explorer`، در فضای خالی **راست‌کلیک** کن → **`Upload`** را انتخاب کن.
    - اگر این گزینه را ندیدی، از منوی سه‌نقطه‌ی بالای Explorer گزینه‌ی `Upload` را پیدا کن.
 5. فایل **`worker.js`** را از رایانه‌ات انتخاب کن و صبر کن آپلود تمام شود (حدود ۰٫۸ مگابایت).
-   - ⚠️ **فایل را داخل ادیتور کپی/پیست نکن**؛ حجمش زیاد است و ادیتور کند می‌شود. فقط از `Upload` استفاده کن.
+   - ⚠️ **روش جایگزین:** اگر نمی‌خواهی آپلود کنی، [نسخهٔ خام فایل](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js) را باز کن، همهٔ کد را کپی کن و به‌جای فایل پیش‌فرض داخل ادیتور `worker.js` بچسبان (آپلود سریع‌تر و مطمئن‌تر است).
    - ⚠️ **نام فایل باید دقیقاً `worker.js` باشد**؛ چون Cloudflare در Quick Edit این اسم را به‌عنوان فایل ورودی می‌شناسد. اگر اسمش چیز دیگری شد، روی فایل راست‌کلیک → `Rename` → `worker.js`.
 6. حالا روی دکمه‌ی آبی **`Deploy`** (بالا سمت راست) بزن و چند ثانیه صبر کن تا پیام موفقیت بیاید.
 7. Worker را باز کن: در صفحه‌ی `Overview` روی لینک **`Visit`** بزن، یا آدرس `https://<نام‌ورکر>.<زیر‌دامنه>.workers.dev` را در مرورگر باز کن.

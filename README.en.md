@@ -61,11 +61,19 @@ Every day, everyone plays the same version of each game, so your score competes 
 
 ## 🚀 Full setup: from zero to a Telegram bot
 
-You can do everything with just a mouse in the Cloudflare dashboard — no terminal and no Node install. The prebuilt [`dashboard/worker.js`](dashboard/worker.js) contains both the bot and the entire game.
+You can do everything with just a mouse in the Cloudflare dashboard — no terminal and no Node install.
+
+**The file you need:** download just this one file: [`dashboard/worker.js`](https://github.com/Cynetx/micro-arcade/blob/main/dashboard/worker.js) — [⬇️ direct download](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js). It contains both the bot and the entire game. Don't upload the zip files or `worker/index.ts` to the dashboard; `worker/index.ts` is only the source for Wrangler, and the ready-to-deploy Cloudflare Worker code is `dashboard/worker.js`.
 
 **Step 1 — Create the Worker:** in the Cloudflare dashboard go to `Workers & Pages → Create → Create Worker`, name it `micro-arcade` and click `Deploy`.
 
-**Step 2 — Upload the game:** open `Edit code`; in `Explorer` delete the default `worker.js`, click `Upload`, pick `dashboard/worker.js` and click `Deploy`.
+**Step 2 — Put the file into Cloudflare:** open `Edit code` and delete the default `worker.js` in `Explorer`. Then pick one of these two ways:
+
+**Upload the file:** click `Upload`, choose the `dashboard/worker.js` you downloaded and make sure its name is `worker.js`.
+
+**Paste the code:** open the [direct download link](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js), select all the code, copy it and paste it into Cloudflare's `worker.js` editor.
+
+Either way, click `Deploy` when you're done.
 
 **Step 3 — Create the D1 database:** go to `Storage & Databases → D1 SQL Database` and create a database named `micro-arcade-db`. Tables are created automatically on first use.
 
