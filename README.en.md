@@ -4,7 +4,7 @@
 
 **5 tiny games. 0 servers. 1 Worker.**
 
-A Telegram Mini App (and plain web app) with five original one-thumb games — fully static on a single Cloudflare Worker, with live leaderboards on D1.
+A Telegram Mini App that also runs like a normal website. Five original games packed into one Cloudflare Worker — no VPS, no Docker, no bot token sitting in your frontend — with live leaderboards stored in D1.
 
 [![Telegram Mini App](https://img.shields.io/badge/Telegram-Mini%20App-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots/webapps)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
@@ -20,25 +20,25 @@ A Telegram Mini App (and plain web app) with five original one-thumb games — f
   <img src="docs/screenshots/hub-hero.png" alt="MICRO ARCADE hub — 5 tiny games. 0 servers. 1 Worker." width="100%" />
 </div>
 
-## ✨ What is Micro Arcade?
+## ✨ What's Micro Arcade?
 
-**Micro Arcade** is a Telegram Mini App that also runs in any modern browser: five small, original games powered by one Worker and zero servers. No VPS, no containers, no bot token in the frontend.
+**Micro Arcade** is a Telegram Mini App that runs just as happily in any modern browser. It's five games with completely different vibes, powered by one Worker and zero servers — no VPS, no containers, no bot token exposed in the frontend.
 
-- 🎯 **Five games, five genres** — timing, physics, rhythm, reflex and precision; all playable with one thumb.
-- ⚡ **100% static + one Worker** — a ~0.7 MB build with no image or audio downloads; everything is drawn with Canvas/SVG and synthesized with WebAudio.
-- 🏆 **Real leaderboards** — the Worker signs every run token, stores scores in D1 and returns daily and all-time boards.
-- 🌍 **Bilingual** — full English and Persian UI with RTL layout and localized digits and dates.
-- 🕹️ **Works outside Telegram too** — in any browser, on mobile, or on a static host with no backend at all.
+- 🎮 **Five games, five moods** — timing, physics, rhythm, reflex and precision; all playable with one thumb.
+- ⚡ **Feather-light** — the whole site is about 0.7 MB. Nothing to download except code: every frame is drawn with Canvas/SVG and every sound is synthesized live with WebAudio.
+- 🏆 **Leaderboards that actually work** — the Worker signs each run, stores scores in D1, and serves daily and all-time boards.
+- 🌍 **Bilingual** — full English and Persian UI, with RTL layout plus localized digits and dates.
+- 🕹️ **Works outside Telegram too** — in any browser, on your phone, or on a plain static host with no backend at all.
 
 ## 🕹️ The five games
 
-| # | Game | Genre | Controls | One-liner |
+| # | Game | Genre | Controls | What you actually do |
 |---|---|---|---|---|
-| 01 | **Kabob Rush** | Timing | Tap · `1 2 3` · `Space` | Flip skewers in the green zone; both sides perfect = Chef's Kiss bonus |
-| 02 | **Tiny Tornado** | Physics / growth | Drag · `WASD` / arrows | Start as a leaf, swallow the fairground and eat the Ferris wheel before time runs out |
+| 01 | **Kabob Rush** | Timing | Tap · `1 2 3` · `Space` | Flip each skewer right as it hits the green zone. Nail both sides for the Chef's Kiss bonus |
+| 02 | **Tiny Tornado** | Physics / growth | Drag · `WASD` / arrows | Start as a leaf, swallow the whole fairground and eat the Ferris wheel before time runs out |
 | 03 | **Pocket Sumo** | Rhythm / reflex | Tap · `Space` / `Enter` | Tap on the beat for a DOKKOI shove and push your rival out of the ring |
-| 04 | **Echo Bat** | Reflex / memory | Hold · `Space` / tap | The cave is dark; every echo reveals walls and fireflies for a moment |
-| 05 | **Woolly Barber** | Precision / relaxing | Drag the clipper · `Space` / `Enter` | Clip the wool outside the dotted line and hit DONE early for a speed bonus |
+| 04 | **Echo Bat** | Reflex / memory | Hold · `Space` / tap | The cave is pitch black until you press — each echo lights up walls and fireflies for a moment |
+| 05 | **Woolly Barber** | Precision / relaxing | Drag the clipper · `Space` / `Enter` | Trim the wool outside the dotted line and hit DONE early for a speed bonus |
 
 <p align="center">
   <img src="docs/screenshots/game-kabob.png" width="24%" alt="Kabob Rush gameplay" />
@@ -47,42 +47,42 @@ A Telegram Mini App (and plain web app) with five original one-thumb games — f
   <img src="docs/screenshots/game-woolly-trim.png" width="24%" alt="Woolly Barber gameplay" />
 </p>
 
-Every day is a shared challenge: all five games derive their seed from the UTC date, so everyone plays the same fairground, cave, rhythm and sheep orders.
+Everyone shares the same daily challenge: each game's seed comes from the UTC date, so on any given day we're all seeing the same fairground, cave, rhythm and sheep lineup.
 
-## 🚀 Quick start
+## 🚀 From zero to live
 
-### 🌐 Option 1: zero commands (upload in the dashboard)
+### 🌐 No terminal at all (upload in the dashboard)
 
-The fastest path — no terminal needed. The prebuilt [`dashboard/worker.js`](dashboard/worker.js) bundles the Worker and the whole site into one file.
+This is the easy route: no terminal, no Node install. The prebuilt [`dashboard/worker.js`](dashboard/worker.js) has the Worker and the entire site packed into one file.
 
-1. In the Cloudflare dashboard go to **Workers & Pages → Create → Create Worker**, name it `micro-arcade` and **Deploy**.
+1. In the Cloudflare dashboard go to **Workers & Pages → Create → Create Worker**, name it `micro-arcade` and hit **Deploy**.
 2. Open **Edit code** → in `Explorer` delete the default `worker.js` → right-click → **Upload** → pick `dashboard/worker.js` → **Deploy**.
-3. Go to **Storage & Databases → D1 SQL Database** and create a database named `micro-arcade-db`. Tables are created automatically on first use.
+3. Go to **Storage & Databases → D1 SQL Database** and create a database called `micro-arcade-db`. The tables build themselves the first time they're needed.
 4. In the Worker go to **Settings → Bindings → Add → D1 database**: variable name **`DB`**, database `micro-arcade-db` → **Save/Deploy**.
-5. (Recommended) Add a secret named `ARCADE_SECRET` under **Settings → Variables and Secrets**.
+5. (Good idea) Add a secret called `ARCADE_SECRET` under **Settings → Variables and Secrets**.
 
-The site works right away; once D1 is bound, the top pill turns green: `WORKER ONLINE · D1 LIVE`.
+The site is live right away; until D1 is hooked up, scores stay in preview mode. Once the database is bound, the pill at the top turns green: `WORKER ONLINE · D1 LIVE`.
 
-Full Persian walkthrough with every button name, BotFather setup and troubleshooting: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)**
+Want the full walkthrough with every button name, BotFather setup and fixes for common snags? It's all here (in Persian): **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)**
 
-### 💻 Option 2: run it locally
+### 💻 Run it on your machine
 
-Requirements: **Node.js 20+** and `npm`.
+You'll need **Node.js 20+** and `npm`.
 
 ```bash
 npm install
 npm run build
-npm run preview        # http://localhost:4173 — playable without a backend
+npm run preview        # http://localhost:4173 — plays fine without a backend
 ```
 
-To also run the Worker and local D1:
+If you also want the Worker and a local D1:
 
 ```bash
 npm run db:migrate:local
 npm run worker:dev     # http://localhost:8787
 ```
 
-### ⚡ Option 3: deploy with Wrangler
+### ⚡ Deploy with Wrangler
 
 ```bash
 npx wrangler login
@@ -93,17 +93,17 @@ npx wrangler secret put ARCADE_SECRET     # recommended
 npm run worker:deploy
 ```
 
-### ✈️ Add it to Telegram
+### ✈️ Put it inside Telegram
 
-In [@BotFather](https://t.me/BotFather) use `/newapp` and point it at your Worker URL (or custom domain). No bot token is needed.
+Open [@BotFather](https://t.me/BotFather), run `/newapp`, and point it at your Worker URL (or your own domain). No bot token needed.
 
-## 🧠 How it works
+## 🧠 How it works under the hood
 
-1. **Static frontend:** games run in Canvas 2D, sounds are synthesized with WebAudio, and `dist/` is served from Cloudflare's edge.
-2. **One tiny Worker:** the `/api/*` routes mint HMAC-signed run tokens, validate scores, store them in D1 and return daily/all-time leaderboards.
-3. **Always playable:** if the Worker is unreachable, the daily seed and leaderboard fall back to the browser.
+1. **The frontend is just static files:** games run in Canvas 2D, sounds are generated on the fly with WebAudio, and the `dist/` build is served straight from Cloudflare's edge.
+2. **One Worker handles the rest:** the `/api/*` routes mint HMAC-signed run tokens, check scores, write them to D1, and return the daily and all-time leaderboards.
+3. **It never stops being playable:** if the Worker can't be reached, the daily seed and leaderboard fall back to the browser.
 
-## 📚 Learn more
+## 📚 Where to go next
 
 - 📖 [Step-by-step dashboard deploy guide (Persian)](DEPLOY_DASHBOARD_FA.md)
 - 🎬 [Video, thumbnail and shot-list kit](VIDEO_KIT.md)
@@ -112,7 +112,7 @@ In [@BotFather](https://t.me/BotFather) use `/newapp` and point it at your Worke
 
 ## 📄 License
 
-Code is **MIT** licensed — see [LICENSE](LICENSE). Bricolage Grotesque, Space Grotesk, DM Mono and Vazirmatn fonts are bundled under the SIL Open Font License.
+Code is released under the **MIT** license — see [LICENSE](LICENSE). Bricolage Grotesque, Space Grotesk, DM Mono and Vazirmatn fonts are bundled under the SIL Open Font License.
 
 <div align="center">
 
