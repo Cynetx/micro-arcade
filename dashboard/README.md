@@ -16,7 +16,21 @@ Use this when you want to deploy **without a terminal** — just upload `worker.
 
 Reload the Worker URL: the status pill turns green (`WORKER ONLINE · … MS · D1 LIVE`) and scores now land on the global board.
 
-Optional: **Settings → Variables and Secrets → Add → Secret** `ARCADE_SECRET` (recommended) and register the URL with BotFather `/newapp`.
+Optional: **Settings → Variables and Secrets → Add → Secret** `ARCADE_SECRET` (recommended).
+
+## Wire up your Telegram bot (optional)
+
+1. In [@BotFather](https://t.me/BotFather) run `/newbot` (or pick an existing bot) and copy its token, e.g. `123456789:AAH...`.
+2. Worker → **Settings → Variables and Secrets → Add → Secret**: name **`TELEGRAM_BOT_TOKEN`**, value = your bot token → **Save/Deploy**.
+3. Open `https://<your-worker-url>/api/telegram/setup` once in your browser (GET is fine, `curl -X POST` works too). The Worker checks the token with Telegram and sets the bot's **Play** menu button to your game. Success looks like:
+
+   ```json
+   { "ok": true, "bot": "@YourBot", "menu_button": { "type": "web_app", "text": "Play", "url": "https://.../" } }
+   ```
+
+4. Open the bot chat and tap **Play**. Prefer doing it by hand? Use BotFather `/newapp` with the same Worker URL.
+
+The token stays in Worker secrets and never reaches the browser. Everything works without it; it only automates the bot menu button. If you skip it, `/api/telegram/setup` replies `telegram_not_configured`.
 
 📖 Full Persian walkthrough with every button, troubleshooting and BotFather steps: [`../DEPLOY_DASHBOARD_FA.md`](../DEPLOY_DASHBOARD_FA.md).
 

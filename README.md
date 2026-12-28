@@ -95,9 +95,21 @@ npx wrangler secret put ARCADE_SECRET     # توصیه می‌شه
 npm run worker:deploy
 ```
 
-### ✈️ آوردنش تو تلگرام
+### ✈️ آوردنش تو تلگرام (و تنظیم توکن ربات)
 
-تو [@BotFather](https://t.me/BotFather) دستور `/newapp` رو بزن و آدرس Worker (یا دامنهٔ خودت) رو ثبت کن. هیچ توکن رباتی لازم نیست.
+1. تو [@BotFather](https://t.me/BotFather) با دستور `/newbot` یه ربات بساز و توکنش رو بردار (یه رشته شبیه `123456789:AAH...`).
+2. توکن رو به Worker بده:
+   - **از داشبورد:** Worker → **Settings → Variables and Secrets → Add → Secret**؛ اسمش رو بذار **`TELEGRAM_BOT_TOKEN`** و مقدارش رو همون توکن بذار → **Save/Deploy**.
+   - **از ترمینال:** `npx wrangler secret put TELEGRAM_BOT_TOKEN`
+3. یه بار آدرس زیر رو باز کن (GET کافیه) تا Worker توکن رو چک کنه و خودش دکمهٔ «Play» ربات رو به بازی وصل کنه:
+   `https://micro-arcade.<your-subdomain>.workers.dev/api/telegram/setup`
+   جواب موفقش یه چیزی شبیه اینه:
+   ```json
+   { "ok": true, "bot": "@YourBot", "menu_button": { "type": "web_app", "text": "Play", "url": "https://.../" } }
+   ```
+4. حالا تو چت ربات دکمهٔ Play ظاهر می‌شه و بازی رو باز می‌کنه. اگه ترجیح می‌دی دستی باشه، تو BotFather دستور `/newapp` رو بزن و همون آدرس Worker رو بده.
+
+> توکن ربات فقط تو Secretهای Worker می‌مونه و هیچ‌وقت به مرورگر فرستاده نمی‌شه. بدون توکن هم همه‌چیز کار می‌کنه؛ توکن فقط برای وصل‌کردن خودکار دکمهٔ مینی‌اپ به رباته.
 
 ## 🧠 پشت پرده چطوریه؟
 

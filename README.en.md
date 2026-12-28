@@ -93,9 +93,21 @@ npx wrangler secret put ARCADE_SECRET     # recommended
 npm run worker:deploy
 ```
 
-### ✈️ Put it inside Telegram
+### ✈️ Put it inside Telegram (and wire up the bot token)
 
-Open [@BotFather](https://t.me/BotFather), run `/newapp`, and point it at your Worker URL (or your own domain). No bot token needed.
+1. Create a bot in [@BotFather](https://t.me/BotFather) with `/newbot` and copy its token (it looks like `123456789:AAH...`).
+2. Hand the token to your Worker:
+   - **Dashboard:** Worker → **Settings → Variables and Secrets → Add → Secret**, name it **`TELEGRAM_BOT_TOKEN`**, paste the token → **Save/Deploy**.
+   - **Terminal:** `npx wrangler secret put TELEGRAM_BOT_TOKEN`
+3. Open this URL once (GET is enough) so the Worker checks the token and attaches a "Play" menu button to your bot:
+   `https://micro-arcade.<your-subdomain>.workers.dev/api/telegram/setup`
+   A successful response looks like this:
+   ```json
+   { "ok": true, "bot": "@YourBot", "menu_button": { "type": "web_app", "text": "Play", "url": "https://.../" } }
+   ```
+4. Your bot now shows a Play button that launches the game. Prefer doing it by hand? Use `/newapp` in BotFather and give it the same Worker URL.
+
+> The token stays in Worker secrets and never reaches the browser. Everything works without it too — it just saves you from setting up the bot's menu button by hand.
 
 ## 🧠 How it works under the hood
 

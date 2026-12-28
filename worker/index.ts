@@ -8,7 +8,9 @@
  *   GET  /api/daily        → deterministic daily seeds for all five games
  *
  * Everything else falls through to static assets (the Vite build in ./dist).
- * No bot token, API key or third-party service is required.
+ * No bot token, API key or third-party service is required to play. An optional
+ * TELEGRAM_BOT_TOKEN secret enables POST/GET /api/telegram/setup, which checks
+ * the token and attaches the game as the bot's Play menu button.
  */
 
 export interface Env {
@@ -16,6 +18,8 @@ export interface Env {
   DB?: D1Database;
   /** Optional Worker secret used to sign run tokens. Set with `wrangler secret put ARCADE_SECRET`. */
   ARCADE_SECRET?: string;
+  /** Optional Telegram bot token from @BotFather. Set with `wrangler secret put TELEGRAM_BOT_TOKEN`. */
+  TELEGRAM_BOT_TOKEN?: string;
 }
 
 const GAME_IDS = ['kabob', 'tornado', 'sumo', 'echo', 'woolly'] as const;
@@ -340,14 +344,74 @@ function handleDaily(): Response {
   return json({ ok: true, day, seeds });
 }
 
+function getBotToken(env: Env): string | null {
+  const raw = typeof env.TELEGRAM_BOT_TOKEN === 'string' ? env.TELEGRAM_BOT_TOKEN.trim() : '';
+  return raw || null;
+}
+
+interface TelegramResult {
+  ok?: boolean;
+  description?: string;
+  result?: { username?: string };
+}
+
+/**
+ * Optional bot-token helper: verifies TELEGRAM_BOT_TOKEN with getMe and sets the
+ * bot's menu button to this Worker's origin as a Telegram Mini App ("Play").
+ * The token never leaves the Worker; errors never echo it back.
+ */
+async function handleTelegramSetup(env: Env, url: URL): Promise<Response> {
+  const token = getBotToken(env);
+  if (!token) return json({ ok: false, error: 'telegram_not_configured' }, 503);
+  const origin = url.origin;
+  if (!origin.startsWith('https://')) return json({ ok: false, error: 'https_required' }, 400);
+
+  try {
+    const meRes = await fetch(`https://api.telegram.org/bot${token}/getMe`, { method: 'POST' });
+    const me = (await meRes.json().catch(() => null)) as TelegramResult | null;
+    if (!meRes.ok || !me?.ok) {
+      return json({ ok: false, error: 'telegram_error', detail: me?.description || `http_${meRes.status}` }, 502);
+    }
+
+    const menuButton = { type: 'web_app', text: 'Play', web_app: { url: `${origin}/` } };
+    const setRes = await fetch(`https://api.telegram.org/bot${token}/setChatMenuButton`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ menu_button: menuButton }),
+    });
+    const set = (await setRes.json().catch(() => null)) as TelegramResult | null;
+    if (!setRes.ok || !set?.ok) {
+      return json({ ok: false, error: 'telegram_error', detail: set?.description || `http_${setRes.status}` }, 502);
+    }
+
+    return json({
+      ok: true,
+      bot: me.result?.username ? `@${me.result.username}` : null,
+      menu_button: menuButton,
+    });
+  } catch {
+    return json({ ok: false, error: 'telegram_unreachable' }, 502);
+  }
+}
+
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
   if (request.method === 'GET' && url.pathname === '/api/health') {
-    return json({ ok: true, name: 'micro-arcade-api', version: VERSION, day: utcDay(), d1: Boolean(env.DB), runtime: 'cloudflare-worker', now: Date.now() });
+    return json({
+      ok: true,
+      name: 'micro-arcade-api',
+      version: VERSION,
+      day: utcDay(),
+      d1: Boolean(env.DB),
+      telegram: Boolean(getBotToken(env)),
+      runtime: 'cloudflare-worker',
+      now: Date.now(),
+    });
   }
   if (request.method === 'GET' && url.pathname === '/api/daily') return handleDaily();
   if (request.method === 'GET' && url.pathname === '/api/leaderboard') return handleLeaderboard(url, env);
   if (request.method === 'POST' && url.pathname === '/api/run/start') return handleRunStart(request, env);
   if (request.method === 'POST' && url.pathname === '/api/score') return handleScore(request, env);
+  if ((request.method === 'POST' || request.method === 'GET') && url.pathname === '/api/telegram/setup') return handleTelegramSetup(env, url);
   return json({ ok: false, error: 'not_found' }, 404);
 }
 

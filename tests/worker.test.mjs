@@ -107,6 +107,7 @@ try {
   check('GET /api/health → 200', health.status === 200, `got ${health.status}`);
   check('ok + name', health.data?.ok === true && health.data?.name === 'micro-arcade-api');
   check('reports runtime + day', health.data?.runtime === 'cloudflare-worker' && /^\d{4}-\d{2}-\d{2}$/.test(health.data?.day || ''));
+  check('reports telegram token flag', typeof health.data?.telegram === 'boolean');
   check('Cache-Control no-store', (health.headers.get('cache-control') || '').includes('no-store'));
   const d1 = health.data?.d1 === true;
   console.log(`  · D1 binding ${d1 ? 'present' : 'absent (preview mode — persistence assertions relaxed)'}`);
@@ -207,6 +208,12 @@ try {
   check('leaderboard bad game → 400', (await req('GET', '/api/leaderboard?game=nope')).status === 400);
   const unknown = await req('GET', '/api/definitely-not-a-route');
   check('unknown API route → 404 JSON', unknown.status === 404 && unknown.data?.error === 'not_found');
+  if (health.data?.telegram === false) {
+    const setup = await req('POST', '/api/telegram/setup');
+    check('telegram setup without token → 503', setup.status === 503 && setup.data?.error === 'telegram_not_configured', JSON.stringify(setup.data));
+    const setupGet = await req('GET', '/api/telegram/setup');
+    check('telegram setup GET without token → 503', setupGet.status === 503 && setupGet.data?.error === 'telegram_not_configured');
+  }
   if (spawned) {
     const page = await fetch(`${BASE}/`);
     const html = await page.text();
