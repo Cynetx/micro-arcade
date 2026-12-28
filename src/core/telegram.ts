@@ -191,3 +191,31 @@ export function openTelegramShare(url: string, text: string): boolean {
   }
   return false;
 }
+
+export function telegramInitData(): string {
+  try {
+    const data = getTelegram()?.initData;
+    return typeof data === 'string' ? data : '';
+  } catch {
+    return '';
+  }
+}
+
+export function openTelegramUrl(url: string): void {
+  try {
+    const tg = getTelegram();
+    if (tg) {
+      if (/^https:\/\/t\.me\//i.test(url) && typeof tg.openTelegramLink === 'function') {
+        tg.openTelegramLink(url);
+        return;
+      }
+      if (typeof tg.openLink === 'function') {
+        tg.openLink(url);
+        return;
+      }
+    }
+  } catch {
+    /* fall through to window.open */
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}

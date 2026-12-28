@@ -1,5 +1,6 @@
 import type { GameId } from './games';
 import { todayUtc } from './i18n';
+import { telegramInitData } from './telegram';
 
 export type LeaderScope = 'daily' | 'all';
 
@@ -165,4 +166,40 @@ export async function fetchLeaderboard(game: GameId, scope: LeaderScope): Promis
     /* offline */
   }
   return null;
+}
+
+export interface MembershipStatus {
+  enabled: boolean;
+  required: boolean;
+  member: boolean;
+  channel?: string;
+  joinUrl?: string;
+}
+
+/** Ask the Worker whether the current Telegram user still has to join the forced-join channel. */
+export async function checkMembership(): Promise<MembershipStatus | null> {
+  const initData = telegramInitData();
+  if (!initData) return null;
+  try {
+    const res = await fetchWithTimeout(
+      '/api/telegram/membership',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ initData }),
+      },
+      4500,
+    );
+    const data = await readJson<{ ok?: boolean; enabled?: boolean; required?: boolean; member?: boolean; channel?: string; join_url?: string }>(res);
+    if (!res.ok || !data?.ok) return null;
+    return {
+      enabled: Boolean(data.enabled),
+      required: Boolean(data.required),
+      member: data.member !== false,
+      channel: typeof data.channel === 'string' ? data.channel : undefined,
+      joinUrl: typeof data.join_url === 'string' ? data.join_url : undefined,
+    };
+  } catch {
+    return null;
+  }
 }

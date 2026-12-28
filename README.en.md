@@ -99,6 +99,28 @@ Prefer to register the mini app by hand? Send `/newapp` to BotFather and give it
 
 > The bot token stays in Worker secrets and never reaches the browser. Without a token, the game works in a browser but the bot stays silent. If you switch bots later, set the new token and open the setup URL again.
 
+### 🛠 Admin panel and forced channel join
+
+**1) Add admin IDs:** find your numeric Telegram ID (for example from `@userinfobot`). In the Worker go to `Settings → Variables and Secrets`, create a Secret or Variable named `ADMIN_IDS` and put your numeric ID there. For multiple admins, separate IDs with commas: `111111111,222222222`. Like the bot token, this value stays on the Worker.
+
+**2) Open the admin panel:** send `/admin` to the bot in a private chat. The panel shows the forced-join status and buttons for enabling/disabling forced join, setting the channel and refreshing.
+
+**3) Set the channel and toggle:** send one of these commands to the bot:
+
+`/setchannel @mychannel`
+
+`/setchannel -1001234567890 https://t.me/+invite`
+
+`/seturl https://t.me/+invite`
+
+Then press the enable button in `/admin`, or send `/setforce on` / `/setforce off` directly.
+
+**How forced join works:** when enabled, anyone who is not a member of the channel gets a “join the channel first” message with an “I joined” button instead of the normal bot reply. If they open the game from inside Telegram, a “Join our channel to play” screen blocks play until they join. Admin IDs skip this check. The bot must be an admin of the channel to verify membership. Panel settings are stored in the `settings` table of the `D1` database; without D1, changes cannot be saved.
+
+**Optional defaults:** you can also set `FORCE_JOIN_ENABLED`, `FORCE_JOIN_CHANNEL` and `FORCE_JOIN_URL` as Variables/Secrets; admin panel settings override these defaults.
+
+> After updating the Worker, open `/api/telegram/setup` once so the webhook is re-registered with inline-button callbacks (`callback_query`).
+
 Full guide with details, troubleshooting and every Cloudflare button: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)** (Persian).
 
 ### 💻 Run and deploy from a terminal (for development)

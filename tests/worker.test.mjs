@@ -215,6 +215,8 @@ try {
     check('telegram setup GET without token → 503', setupGet.status === 503 && setupGet.data?.error === 'telegram_not_configured');
     const hook = await req('POST', '/api/telegram/webhook', { update_id: 1 });
     check('telegram webhook without token → 503', hook.status === 503 && hook.data?.error === 'telegram_not_configured');
+    const mem = await req('POST', '/api/telegram/membership', { initData: 'x' });
+    check('telegram membership without token → open', mem.status === 200 && mem.data?.ok === true && mem.data?.required === false);
   }
   if (spawned) {
     const page = await fetch(`${BASE}/`);

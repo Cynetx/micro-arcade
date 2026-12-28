@@ -3357,3 +3357,83 @@ html[lang='fa'] .sheet-topline .kicker {
   padding: 32px;
   font-family: var(--font-body);
 }
+
+/* Forced-join gate (Telegram channel membership check) */
+.join-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: rgba(23, 21, 18, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.join-card {
+  width: min(100%, 440px);
+  background: var(--card);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 28px;
+  padding: 28px 24px 24px;
+  text-align: center;
+  box-shadow: 7px 7px 0 var(--red);
+  font-family: var(--font-body);
+}
+
+.join-kicker {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 11px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold);
+  margin-bottom: 14px;
+}
+
+.join-card h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.join-card p {
+  margin: 0 auto 20px;
+  max-width: 34ch;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.join-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.join-actions .btn {
+  width: 100%;
+  white-space: normal;
+  text-transform: none;
+}
+
+.join-actions .btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.join-note {
+  margin-top: 14px;
+  color: var(--red);
+  font-weight: 700;
+  font-size: 13.5px;
+}

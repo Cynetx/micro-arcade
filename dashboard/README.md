@@ -40,6 +40,14 @@ Use this to deploy the **Telegram bot + mini game together without a terminal**.
 
 The token stays in Worker secrets and never reaches the browser. Everything works without it; if you skip the token, the game still runs in a browser but the bot stays silent and `/api/telegram/setup` replies `telegram_not_configured`.
 
+### Admin panel and forced channel join
+
+1. Find your numeric Telegram ID (e.g. via `@userinfobot`) and add a Secret/Variable named `ADMIN_IDS` (comma-separate multiple IDs) under **Settings → Variables and Secrets** → **Save/Deploy**.
+2. In the bot's private chat send `/admin`. The panel shows the forced-join status and buttons to enable/disable it, set the channel and refresh.
+3. Configure the channel with `/setchannel @mychannel` or `/setchannel -1001234567890 https://t.me/+invite`; change only the link with `/seturl https://t.me/+invite`; toggle directly with `/setforce on` / `/setforce off`.
+4. When forced join is on, non-admin users must join the channel before the bot replies and before the mini app opens (the game shows a join gate screen). Admin IDs skip the check. The bot must be an admin of the channel. Settings are stored in the D1 `settings` table; without D1 the panel cannot save changes.
+5. Optional env defaults: `FORCE_JOIN_ENABLED`, `FORCE_JOIN_CHANNEL`, `FORCE_JOIN_URL` (panel settings override them). After updating `worker.js`, open `/api/telegram/setup` once to refresh the webhook with inline-button callbacks.
+
 📖 Full Persian walkthrough with every button, troubleshooting and BotFather steps: [`../DEPLOY_DASHBOARD_FA.md`](../DEPLOY_DASHBOARD_FA.md).
 
 ## Preview mode

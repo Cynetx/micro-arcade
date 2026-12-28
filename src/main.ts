@@ -13,9 +13,9 @@ import { fmtDate, fmtNumber, getLang, isRtl, pick, setLang, t, todayUtc, type La
 import { posterSvg } from './core/posters';
 import { ArcadeStore } from './core/store';
 import { ArcadeAudio } from './core/audio';
-import { getApiHealth, pingHealth, startRun, type ApiHealth } from './core/api';
+import { checkMembership, getApiHealth, pingHealth, startRun, type ApiHealth, type MembershipStatus } from './core/api';
 import { GameHost } from './core/host';
-import { hapticSelect, initTelegram, setBackButton, setClosingConfirmation, setTelegramChrome, telegramAvailable, telegramUserName } from './core/telegram';
+import { hapticSelect, initTelegram, openTelegramUrl, setBackButton, setClosingConfirmation, setTelegramChrome, telegramAvailable, telegramUserName } from './core/telegram';
 
 const hubEl = document.getElementById('hub-view') as HTMLElement;
 const gameEl = document.getElementById('game-view') as HTMLElement;
@@ -38,6 +38,7 @@ let currentRouteKey = '';
 let health: ApiHealth = getApiHealth();
 let pinging = true;
 let modalFocusBefore: HTMLElement | null = null;
+let joinGateActive = false;
 
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
@@ -471,6 +472,7 @@ function showHub(): void {
 }
 
 function openGame(id: GameId): void {
+  if (joinGateActive) return;
   closeHowModal();
   destroyHost();
   showingGame = true;
@@ -511,6 +513,11 @@ function exitToHub(): void {
 }
 
 function handleRoute(): void {
+  if (joinGateActive) {
+    currentRouteKey = 'hub';
+    showHub();
+    return;
+  }
   const route = parseRoute();
   if (route.name === 'invalid') {
     try {
@@ -552,6 +559,75 @@ function handleBack(): void {
 
 // ── Health & boot ──────────────────────────────────────────────────────────
 
+function joinGateMarkup(status: MembershipStatus, busy: boolean, note: string): string {
+  const fa = getLang() === 'fa';
+  return `
+    <div class="join-card" role="dialog" aria-modal="true" aria-labelledby="join-title">
+      <span class="join-kicker">${fa ? 'عضویت اجباری' : 'MEMBERS ONLY'}</span>
+      <h2 id="join-title">${fa ? 'برای بازی اول عضو کانال شو' : 'Join our channel to play'}</h2>
+      <p>${fa ? 'برای استفاده از میکرو آرکید اول باید عضو کانال ما بشی. بعد از عضویت، دکمهٔ «عضو شدم» رو بزن.' : 'Micro Arcade is for channel members. Join the channel, then tap “I joined”.'}</p>
+      <div class="join-actions">
+        ${status.joinUrl ? `<button type="button" class="btn btn-ink btn-lg" data-join="open">${fa ? '📢 عضویت در کانال' : '📢 Join the channel'}</button>` : ''}
+        <button type="button" class="btn btn-outline btn-lg" data-join="check"${busy ? ' disabled' : ''}>${busy ? (fa ? 'در حال بررسی…' : 'Checking…') : (fa ? '✅ عضو شدم، بررسی کن' : '✅ I joined — check again')}</button>
+      </div>
+      ${note ? `<div class="join-note" role="status">${esc(note)}</div>` : ''}
+    </div>`;
+}
+
+function showJoinGate(status: MembershipStatus): void {
+  joinGateActive = true;
+  let el = document.getElementById('join-gate');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'join-gate';
+    el.className = 'join-gate';
+    document.body.appendChild(el);
+  }
+  const gate = el;
+  const paint = (busy: boolean, note = ''): void => {
+    gate.innerHTML = joinGateMarkup(status, busy, note);
+  };
+  gate.onclick = (e: MouseEvent): void => {
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-join]');
+    if (!target) return;
+    const action = target.dataset.join;
+    if (action === 'open' && status.joinUrl) {
+      hapticSelect();
+      openTelegramUrl(status.joinUrl);
+      return;
+    }
+    if (action === 'check') {
+      hapticSelect();
+      paint(true);
+      void checkMembership().then((next) => {
+        if (next && (!next.required || next.member)) {
+          hideJoinGate();
+          return;
+        }
+        const fa = getLang() === 'fa';
+        paint(
+          false,
+          next
+            ? fa
+              ? 'هنوز عضو کانال نشدی!'
+              : 'You have not joined the channel yet!'
+            : fa
+              ? 'نتونستم وضعیت عضویتت رو چک کنم؛ کمی بعد دوباره امتحان کن.'
+              : 'Could not check membership; try again in a moment.',
+        );
+      });
+    }
+  };
+  paint(false);
+}
+
+function hideJoinGate(): void {
+  joinGateActive = false;
+  document.getElementById('join-gate')?.remove();
+  handleRoute();
+  void refreshHealth();
+}
+
 async function refreshHealth(): Promise<void> {
   pinging = true;
   updateApiPill();
@@ -588,6 +664,12 @@ async function boot(): Promise<void> {
   audio.setPaused(false);
   currentRouteKey = '';
   updateQa();
+  try {
+    const membership = await checkMembership();
+    if (membership?.required && !membership.member) showJoinGate(membership);
+  } catch {
+    /* membership check is optional; never block boot on network errors */
+  }
   bootBar.style.width = '100%';
   bootStatus.textContent = L('Ready.', 'آماده.');
   await nextFrame();

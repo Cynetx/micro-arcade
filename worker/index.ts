@@ -8,6 +8,8 @@
  *   GET  /api/daily        → deterministic daily seeds for all five games
  *   GET|POST /api/telegram/setup    → verifies TELEGRAM_BOT_TOKEN, sets the bot webhook + menu button
  *   POST /api/telegram/webhook      → runs the Telegram bot (no polling server needed)
+ *   POST /api/telegram/membership   → verifies initData + checks optional forced channel join
+ *   /admin, /setchannel, /seturl, /setforce in the bot → admin panel (ADMIN_IDS secret)
  *
  * Everything else falls through to static assets (the Vite build in ./dist).
  * No bot token, API key or third-party service is required to play. An optional
@@ -23,6 +25,12 @@ export interface Env {
   ARCADE_SECRET?: string;
   /** Optional Telegram bot token from @BotFather. Set with `wrangler secret put TELEGRAM_BOT_TOKEN`. */
   TELEGRAM_BOT_TOKEN?: string;
+  /** Optional comma-separated numeric Telegram user IDs allowed to use the /admin panel. */
+  ADMIN_IDS?: string;
+  /** Optional defaults for forced channel membership (the /admin panel stores overrides in D1). */
+  FORCE_JOIN_ENABLED?: string;
+  FORCE_JOIN_CHANNEL?: string;
+  FORCE_JOIN_URL?: string;
 }
 
 const GAME_IDS = ['kabob', 'tornado', 'sumo', 'echo', 'woolly'] as const;
@@ -189,6 +197,11 @@ const SCHEMA_STATEMENTS = [
   'CREATE INDEX IF NOT EXISTS idx_scores_game_day ON scores (game, day, score DESC, created_at ASC)',
   'CREATE INDEX IF NOT EXISTS idx_scores_game_score ON scores (game, score DESC, created_at ASC)',
   'CREATE INDEX IF NOT EXISTS idx_scores_player_day ON scores (game, day, player)',
+  `CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
 ];
 
 let schemaPromise: Promise<void> | null = null;
@@ -409,7 +422,7 @@ async function handleTelegramSetup(env: Env, url: URL): Promise<Response> {
     { command: 'help', description: 'How to play' },
   ];
   const [webhook, menu, hints] = await Promise.all([
-    telegramApi(token, 'setWebhook', { url: webhookUrl, secret_token: secret, allowed_updates: ['message'] }),
+    telegramApi(token, 'setWebhook', { url: webhookUrl, secret_token: secret, allowed_updates: ['message', 'callback_query'] }),
     telegramApi(token, 'setChatMenuButton', { menu_button: menuButton }),
     telegramApi(token, 'setMyCommands', { commands }),
   ]);
@@ -428,6 +441,7 @@ async function handleTelegramSetup(env: Env, url: URL): Promise<Response> {
 }
 
 interface TelegramUser {
+  id?: number;
   first_name?: string;
   username?: string;
   is_bot?: boolean;
@@ -441,9 +455,174 @@ interface TelegramMessage {
   from?: TelegramUser;
 }
 
+interface TelegramCallbackQuery {
+  id?: string;
+  data?: string;
+  from?: TelegramUser;
+  message?: { message_id?: number; chat?: { id?: number; type?: string } };
+}
+
 interface TelegramUpdate {
   update_id?: number;
   message?: TelegramMessage;
+  callback_query?: TelegramCallbackQuery;
+}
+
+// ── Admin panel & forced channel join ──────────────────────────────────────
+
+function parseBool(value: unknown): boolean {
+  if (typeof value === 'boolean') return value;
+  return typeof value === 'string' && ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase());
+}
+
+function parseAdminIds(env: Env): Set<number> {
+  const ids = new Set<number>();
+  const raw = typeof env.ADMIN_IDS === 'string' ? env.ADMIN_IDS : '';
+  for (const part of raw.split(/[\s,;]+/)) {
+    const n = Number(part.trim());
+    if (Number.isInteger(n) && n > 0) ids.add(n);
+  }
+  return ids;
+}
+
+function isFa(user: TelegramUser | undefined): boolean {
+  return (user?.language_code || '').toLowerCase().startsWith('fa');
+}
+
+interface ForceJoinConfig {
+  enabled: boolean;
+  channel: string;
+  url: string;
+}
+
+function normalizeChannel(raw: string): string | null {
+  const value = raw.trim();
+  if (/^@[A-Za-z0-9_]{4,64}$/.test(value) || /^-[0-9]{5,}$/.test(value)) return value;
+  return null;
+}
+
+function normalizeJoinUrl(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return '';
+  if (/^https:\/\/t\.me\/[A-Za-z0-9_+\-/]+$/.test(value)) return value;
+  return null;
+}
+
+async function loadForceJoin(env: Env): Promise<ForceJoinConfig> {
+  let enabled = parseBool(env.FORCE_JOIN_ENABLED);
+  let channel = (env.FORCE_JOIN_CHANNEL || '').trim();
+  let url = (env.FORCE_JOIN_URL || '').trim();
+  if (env.DB) {
+    try {
+      await ensureSchema(env.DB);
+      const res = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('force_join_enabled','force_join_channel','force_join_url')").all<{ key: string; value: string }>();
+      for (const row of res.results || []) {
+        if (row.key === 'force_join_enabled') enabled = parseBool(row.value);
+        else if (row.key === 'force_join_channel') channel = row.value || '';
+        else if (row.key === 'force_join_url') url = row.value || '';
+      }
+    } catch {
+      /* fall back to env defaults */
+    }
+  }
+  if (!url && channel.startsWith('@')) url = `https://t.me/${channel.slice(1)}`;
+  return { enabled, channel, url };
+}
+
+async function saveSetting(env: Env, key: string, value: string): Promise<boolean> {
+  if (!env.DB) return false;
+  await ensureSchema(env.DB);
+  await env.DB.prepare('INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at')
+    .bind(key, value, new Date().toISOString())
+    .run();
+  return true;
+}
+
+async function checkChannelMember(token: string, channel: string, userId: number): Promise<boolean | null> {
+  const res = await telegramApi(token, 'getChatMember', { chat_id: channel, user_id: userId });
+  if (!res.ok) return null;
+  const r = res.result as { status?: string; is_member?: boolean } | undefined;
+  if (r?.status === 'creator' || r?.status === 'administrator' || r?.status === 'member') return true;
+  if (r?.status === 'restricted') return Boolean(r.is_member);
+  return false;
+}
+
+/** Verify Telegram WebApp initData HMAC (https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app). */
+async function verifyInitData(initData: string, botToken: string): Promise<TelegramUser | null> {
+  if (!initData || initData.length > 8192) return null;
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams(initData);
+  } catch {
+    return null;
+  }
+  const hash = params.get('hash');
+  if (!hash || !/^[0-9a-f]{64}$/i.test(hash)) return null;
+  const pairs: string[] = [];
+  for (const [k, v] of params) if (k !== 'hash') pairs.push(`${k}=${v}`);
+  pairs.sort();
+  const dataCheck = pairs.join('\n');
+  const webAppKey = await crypto.subtle.importKey('raw', enc.encode('WebAppData'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const secret = new Uint8Array(await crypto.subtle.sign('HMAC', webAppKey, enc.encode(botToken)));
+  const dataKey = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', dataKey, enc.encode(dataCheck)));
+  const hex = Array.from(sig, (b) => b.toString(16).padStart(2, '0')).join('');
+  if (!sameString(hex, hash.toLowerCase())) return null;
+  const userRaw = params.get('user');
+  if (!userRaw) return null;
+  try {
+    const user = JSON.parse(userRaw) as { id?: unknown; first_name?: unknown; username?: unknown };
+    const id = Number(user.id);
+    if (!Number.isInteger(id) || id <= 0) return null;
+    return {
+      id,
+      first_name: typeof user.first_name === 'string' ? user.first_name : '',
+      username: typeof user.username === 'string' ? user.username : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function adminPanelPayload(lang: 'fa' | 'en', cfg: ForceJoinConfig, hasDb: boolean): { text: string; reply_markup: { inline_keyboard: Array<Array<Record<string, unknown>>> } } {
+  const fa = lang === 'fa';
+  const status = cfg.enabled ? (fa ? '✅ فعال' : '✅ on') : (fa ? '⛔ غیرفعال' : '⛔ off');
+  const text = fa
+    ? `🛠 پنل ادمین میکرو آرکید\n\nعضویت اجباری کانال: ${status}\nکانال: ${cfg.channel || '—'}\nلینک عضویت: ${cfg.url || '—'}\nذخیره‌سازی: ${hasDb ? 'D1 متصل ✅' : 'D1 وصل نیست ❌'}\n\nتنظیم کانال: /setchannel @channel یا /setchannel -100... https://t.me/...\nتغییر لینک: /seturl https://t.me/...`
+    : `🛠 Micro Arcade admin panel\n\nForced channel join: ${status}\nChannel: ${cfg.channel || '—'}\nJoin link: ${cfg.url || '—'}\nStorage: ${hasDb ? 'D1 connected ✅' : 'D1 not connected ❌'}\n\nSet channel: /setchannel @channel or /setchannel -100... https://t.me/...\nChange link: /seturl https://t.me/...`;
+  return {
+    text,
+    reply_markup: {
+      inline_keyboard: [
+        [
+          {
+            text: cfg.enabled ? (fa ? '⛔ غیرفعال کردن عضویت اجباری' : '⛔ Disable forced join') : (fa ? '✅ فعال کردن عضویت اجباری' : '✅ Enable forced join'),
+            callback_data: 'adm:toggle',
+          },
+        ],
+        [
+          { text: fa ? '📢 تنظیم کانال' : '📢 Set channel', callback_data: 'adm:setchannel' },
+          { text: fa ? '🔄 بروزرسانی' : '🔄 Refresh', callback_data: 'adm:refresh' },
+        ],
+      ],
+    },
+  };
+}
+
+async function showAdminPanel(token: string, env: Env, chatId: number, lang: 'fa' | 'en', editMessageId?: number): Promise<boolean> {
+  const cfg = await loadForceJoin(env);
+  const panel = adminPanelPayload(lang, cfg, Boolean(env.DB));
+  if (editMessageId) {
+    const edited = await telegramApi(token, 'editMessageText', {
+      chat_id: chatId,
+      message_id: editMessageId,
+      text: panel.text,
+      reply_markup: panel.reply_markup,
+    });
+    if (edited.ok) return true;
+  }
+  const sent = await telegramApi(token, 'sendMessage', { chat_id: chatId, ...panel });
+  return sent.ok;
 }
 
 function botReply(firstName: string, lang: 'fa' | 'en', kind: 'start' | 'play' | 'help' | 'other'): string {
@@ -460,10 +639,141 @@ function botReply(firstName: string, lang: 'fa' | 'en', kind: 'start' | 'play' |
   return 'Tap Play to jump in 🎮 (or send /help)';
 }
 
+async function sendBotReply(token: string, chatId: number, from: TelegramUser | undefined, kind: 'start' | 'play' | 'help' | 'other', origin: string): Promise<boolean> {
+  const lang: 'fa' | 'en' = isFa(from) ? 'fa' : 'en';
+  const firstName = typeof from?.first_name === 'string' ? from.first_name.trim().slice(0, 40) : '';
+  const button = { text: lang === 'fa' ? '🎮 بازی' : '🎮 Play', web_app: { url: `${origin}/` } };
+  const sent = await telegramApi(token, 'sendMessage', {
+    chat_id: chatId,
+    text: botReply(firstName, lang, kind),
+    reply_markup: { inline_keyboard: [[button]] },
+    disable_web_page_preview: true,
+  });
+  return sent.ok;
+}
+
+async function sendJoinGate(token: string, chatId: number, lang: 'fa' | 'en', cfg: ForceJoinConfig): Promise<boolean> {
+  const fa = lang === 'fa';
+  const rows: Array<Array<Record<string, unknown>>> = [];
+  if (cfg.url) rows.push([{ text: fa ? '📢 عضویت در کانال' : '📢 Join the channel', url: cfg.url }]);
+  rows.push([{ text: fa ? '✅ عضو شدم، بررسی کن' : '✅ I joined — check again', callback_data: 'fj:check' }]);
+  const sent = await telegramApi(token, 'sendMessage', {
+    chat_id: chatId,
+    text: fa
+      ? 'برای استفاده از بازی اول باید عضو کانال ما بشی 👇\nبعد از عضویت، دکمهٔ «عضو شدم» رو بزن.'
+      : 'To use the game, join our channel first 👇\nAfter joining, tap “I joined”.',
+    reply_markup: { inline_keyboard: rows },
+  });
+  return sent.ok;
+}
+
+async function handleTelegramCallback(token: string, env: Env, cq: TelegramCallbackQuery, url: URL): Promise<Response> {
+  const data = typeof cq.data === 'string' ? cq.data : '';
+  const user = cq.from;
+  const userId = typeof user?.id === 'number' ? user.id : 0;
+  const lang: 'fa' | 'en' = isFa(user) ? 'fa' : 'en';
+  const fa = lang === 'fa';
+  const chatId = typeof cq.message?.chat?.id === 'number' ? cq.message.chat.id : 0;
+  const messageId = typeof cq.message?.message_id === 'number' ? cq.message.message_id : undefined;
+  const cqId = typeof cq.id === 'string' ? cq.id : '';
+  if (!cqId || !userId || !chatId) return json({ ok: true, ignored: true });
+  const adminIds = parseAdminIds(env);
+
+  if (data === 'fj:check') {
+    const cfg = await loadForceJoin(env);
+    if (!cfg.enabled || !cfg.channel) {
+      await telegramApi(token, 'answerCallbackQuery', { callback_query_id: cqId, text: fa ? 'عضویت اجباری فعال نیست.' : 'Forced join is off.' });
+      return json({ ok: true, handled: 'fj_check' });
+    }
+    if (adminIds.has(userId)) {
+      await telegramApi(token, 'answerCallbackQuery', { callback_query_id: cqId, text: fa ? '✅ ادمین از عضویت اجباری معاف است.' : '✅ Admins skip forced join.' });
+      await sendBotReply(token, chatId, user, 'start', url.origin);
+      return json({ ok: true, handled: 'fj_check' });
+    }
+    const member = await checkChannelMember(token, cfg.channel, userId);
+    if (member === true) {
+      await telegramApi(token, 'answerCallbackQuery', { callback_query_id: cqId, text: fa ? '✅ عضویتت تأیید شد!' : '✅ Membership confirmed!' });
+      if (messageId) {
+        await telegramApi(token, 'editMessageReplyMarkup', { chat_id: chatId, message_id: messageId, reply_markup: { inline_keyboard: [] } });
+      }
+      await sendBotReply(token, chatId, user, 'start', url.origin);
+    } else {
+      await telegramApi(token, 'answerCallbackQuery', {
+        callback_query_id: cqId,
+        text:
+          member === false
+            ? fa
+              ? 'هنوز عضو کانال نشدی!'
+              : 'You have not joined the channel yet!'
+            : fa
+              ? 'نتونستم عضویتت رو چک کنم؛ کمی بعد دوباره امتحان کن.'
+              : 'Could not check membership yet; try again in a moment.',
+        show_alert: true,
+      });
+    }
+    return json({ ok: true, handled: 'fj_check' });
+  }
+
+  if (data.startsWith('adm:')) {
+    if (!adminIds.has(userId)) {
+      await telegramApi(token, 'answerCallbackQuery', { callback_query_id: cqId, text: fa ? '⛔ دسترسی نداری.' : '⛔ Not allowed.', show_alert: true });
+      return json({ ok: true, handled: 'admin_denied' });
+    }
+    const cfg = await loadForceJoin(env);
+    if (data === 'adm:toggle') {
+      if (!env.DB) {
+        await telegramApi(token, 'answerCallbackQuery', {
+          callback_query_id: cqId,
+          text: fa ? 'D1 وصل نیست؛ برای ذخیرهٔ تنظیمات اول D1 را به Worker وصل کن.' : 'D1 is not connected; bind D1 to the Worker to save settings.',
+          show_alert: true,
+        });
+        return json({ ok: true, handled: 'admin_no_db' });
+      }
+      if (!cfg.enabled && !cfg.channel) {
+        await telegramApi(token, 'answerCallbackQuery', { callback_query_id: cqId, text: fa ? 'اول کانال رو تنظیم کن: /setchannel @channel' : 'Set the channel first: /setchannel @channel', show_alert: true });
+        return json({ ok: true, handled: 'admin_no_channel' });
+      }
+      let saved = true;
+      try {
+        saved = await saveSetting(env, 'force_join_enabled', cfg.enabled ? 'false' : 'true');
+      } catch {
+        saved = false;
+      }
+      if (!saved) {
+        await telegramApi(token, 'answerCallbackQuery', { callback_query_id: cqId, text: fa ? 'ذخیره نشد؛ D1 را چک کن.' : 'Could not save; check D1.', show_alert: true });
+        return json({ ok: false, error: 'storage_error' }, 503);
+      }
+      await telegramApi(token, 'answerCallbackQuery', {
+        callback_query_id: cqId,
+        text: !cfg.enabled ? (fa ? '✅ عضویت اجباری فعال شد.' : '✅ Forced join enabled.') : (fa ? '⛔ عضویت اجباری غیرفعال شد.' : '⛔ Forced join disabled.'),
+      });
+      await showAdminPanel(token, env, chatId, lang, messageId);
+      return json({ ok: true, handled: 'admin_toggle' });
+    }
+    if (data === 'adm:setchannel') {
+      await telegramApi(token, 'answerCallbackQuery', { callback_query_id: cqId, text: fa ? 'راهنمای تنظیم کانال رو برات فرستادم.' : 'Sent you the channel setup guide.' });
+      const guide = fa
+        ? 'برای تنظیم کانال یکی از این دستورها را بفرست:\n/setchannel @channel_username\n/setchannel @channel_username https://t.me/yourlink\n/setchannel -1001234567890 https://t.me/+invite\nبرای عوض کردن لینک: /seturl https://t.me/+invite'
+        : 'Send one of these commands to set the channel:\n/setchannel @channel_username\n/setchannel @channel_username https://t.me/yourlink\n/setchannel -1001234567890 https://t.me/+invite\nOr change only the link: /seturl https://t.me/+invite';
+      await telegramApi(token, 'sendMessage', { chat_id: chatId, text: guide });
+      return json({ ok: true, handled: 'admin_setchannel_help' });
+    }
+    if (data === 'adm:refresh') {
+      await telegramApi(token, 'answerCallbackQuery', { callback_query_id: cqId, text: fa ? 'بروزرسانی شد.' : 'Refreshed.' });
+      await showAdminPanel(token, env, chatId, lang, messageId);
+      return json({ ok: true, handled: 'admin_refresh' });
+    }
+  }
+
+  await telegramApi(token, 'answerCallbackQuery', { callback_query_id: cqId });
+  return json({ ok: true, ignored: true });
+}
+
 /**
  * Telegram webhook: the bot runs right here inside the Worker. Telegram sends
  * updates signed with the derived secret token; we answer /start, /play and
- * /help with a localized message and a button that opens the mini app.
+ * /help with a localized message and a button that opens the mini app, handle
+ * inline admin-panel callbacks, and enforce optional forced channel join.
  */
 async function handleTelegramWebhook(request: Request, env: Env, url: URL): Promise<Response> {
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405, { Allow: 'POST' });
@@ -480,24 +790,183 @@ async function handleTelegramWebhook(request: Request, env: Env, url: URL): Prom
   } catch {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
+  if (update?.callback_query) return handleTelegramCallback(token, env, update.callback_query, url);
+
   const message = update?.message;
   if (!message || !message.chat || typeof message.chat.id !== 'number') return json({ ok: true, ignored: true });
   if (message.chat.type !== 'private' || message.from?.is_bot) return json({ ok: true, ignored: true });
   const text = typeof message.text === 'string' ? message.text.trim() : '';
   if (!text || text.length > 256) return json({ ok: true, ignored: true });
 
-  const lang: 'fa' | 'en' = (message.from?.language_code || '').toLowerCase().startsWith('fa') ? 'fa' : 'en';
-  const firstName = typeof message.from?.first_name === 'string' ? message.from.first_name.trim().slice(0, 40) : '';
-  const cmd = (text.split(/\s+/)[0] || '').toLowerCase().replace(/@[a-z0-9_]+$/i, '');
+  const user = message.from;
+  const userId = typeof user?.id === 'number' ? user.id : 0;
+  const lang: 'fa' | 'en' = isFa(user) ? 'fa' : 'en';
+  const fa = lang === 'fa';
+  const chatId = message.chat.id;
+  const parts = text.split(/\s+/);
+  const cmd = (parts[0] || '').toLowerCase().replace(/@[a-z0-9_]+$/i, '');
+  const args = parts.slice(1);
+  const adminIds = parseAdminIds(env);
+  const isAdminUser = userId > 0 && adminIds.has(userId);
+
+  if (cmd === '/admin' || cmd === '/setchannel' || cmd === '/seturl' || cmd === '/setforce') {
+    if (adminIds.size === 0) {
+      if (cmd === '/admin') {
+        await telegramApi(token, 'sendMessage', {
+          chat_id: chatId,
+          text: fa
+            ? 'پنل ادمین هنوز فعال نیست. در Cloudflare Worker یک Variable/Secret با نام ADMIN_IDS بساز و آیدی عددی تلگرامت را داخلش بگذار.'
+            : 'The admin panel is not set up yet. Add an ADMIN_IDS Variable/Secret in your Cloudflare Worker with your numeric Telegram user ID.',
+        });
+        return json({ ok: true, replied: 'admin_unconfigured' });
+      }
+      return json({ ok: true, ignored: true });
+    }
+    if (!isAdminUser) {
+      await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? '⛔ این بخش فقط برای ادمین‌هاست.' : '⛔ Admins only.' });
+      return json({ ok: true, replied: 'admin_denied' });
+    }
+    if (cmd === '/admin') {
+      await showAdminPanel(token, env, chatId, lang);
+      return json({ ok: true, replied: 'admin_panel' });
+    }
+    if (cmd === '/setforce') {
+      const val = (args[0] || '').toLowerCase();
+      const on = ['on', 'true', '1', 'enable', 'yes', 'فعال'].includes(val);
+      const off = ['off', 'false', '0', 'disable', 'no', 'غیرفعال'].includes(val);
+      if (!on && !off) {
+        await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? 'مثال: /setforce on یا /setforce off' : 'Example: /setforce on or /setforce off' });
+        return json({ ok: true, replied: 'setforce_usage' });
+      }
+      if (!env.DB) {
+        await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? '❌ برای ذخیرهٔ تنظیمات اول D1 را به Worker وصل کن.' : '❌ Bind D1 to the Worker first so settings can be saved.' });
+        return json({ ok: true, error: 'storage_error' });
+      }
+      const cfg = await loadForceJoin(env);
+      if (on && !cfg.channel) {
+        await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? '❌ اول کانال رو تنظیم کن: /setchannel @channel' : '❌ Set the channel first: /setchannel @channel' });
+        return json({ ok: true, replied: 'setforce_no_channel' });
+      }
+      let saved = true;
+      try {
+        saved = await saveSetting(env, 'force_join_enabled', on ? 'true' : 'false');
+      } catch {
+        saved = false;
+      }
+      if (!saved) {
+        await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? '❌ ذخیره نشد؛ D1 را چک کن.' : '❌ Could not save; check D1.' });
+        return json({ ok: true, error: 'storage_error' });
+      }
+      await showAdminPanel(token, env, chatId, lang);
+      return json({ ok: true, replied: 'setforce' });
+    }
+    if (cmd === '/seturl') {
+      if (!env.DB) {
+        await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? '❌ برای ذخیرهٔ تنظیمات اول D1 را به Worker وصل کن.' : '❌ Bind D1 to the Worker first so settings can be saved.' });
+        return json({ ok: true, error: 'storage_error' });
+      }
+      const urlVal = normalizeJoinUrl(args[0] || '');
+      if (urlVal === null || !urlVal) {
+        await telegramApi(token, 'sendMessage', {
+          chat_id: chatId,
+          text: fa ? 'لینک معتبر بفرست (باید با https://t.me/ شروع بشه):\n/seturl https://t.me/+invite' : 'Send a valid link starting with https://t.me/:\n/seturl https://t.me/+invite',
+        });
+        return json({ ok: true, replied: 'seturl_usage' });
+      }
+      let saved = true;
+      try {
+        saved = await saveSetting(env, 'force_join_url', urlVal);
+      } catch {
+        saved = false;
+      }
+      if (!saved) {
+        await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? '❌ ذخیره نشد؛ D1 را چک کن.' : '❌ Could not save; check D1.' });
+        return json({ ok: true, error: 'storage_error' });
+      }
+      await showAdminPanel(token, env, chatId, lang);
+      return json({ ok: true, replied: 'seturl' });
+    }
+
+    // /setchannel
+    if (!env.DB) {
+      await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? '❌ برای ذخیرهٔ تنظیمات اول D1 را به Worker وصل کن.' : '❌ Bind D1 to the Worker first so settings can be saved.' });
+      return json({ ok: true, error: 'storage_error' });
+    }
+    const channel = normalizeChannel(args[0] || '');
+    if (!channel) {
+      await telegramApi(token, 'sendMessage', {
+        chat_id: chatId,
+        text: fa
+          ? 'کانال معتبر بفرست، مثل @mychannel یا -1001234567890؛ لینک هم اختیاریه:\n/setchannel @mychannel\n/setchannel @mychannel https://t.me/mychannel\n/setchannel -100... https://t.me/+invite'
+          : 'Send a valid channel like @mychannel or -1001234567890, with an optional link:\n/setchannel @mychannel\n/setchannel @mychannel https://t.me/mychannel\n/setchannel -100... https://t.me/+invite',
+      });
+      return json({ ok: true, replied: 'setchannel_usage' });
+    }
+    let joinUrl = '';
+    if (args[1]) {
+      const parsedUrl = normalizeJoinUrl(args[1]);
+      if (parsedUrl === null) {
+        await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? 'لینک عضویت باید با https://t.me/ شروع بشه.' : 'The join link must start with https://t.me/.' });
+        return json({ ok: true, replied: 'setchannel_bad_url' });
+      }
+      joinUrl = parsedUrl;
+    } else if (channel.startsWith('@')) {
+      joinUrl = `https://t.me/${channel.slice(1)}`;
+    }
+    try {
+      await saveSetting(env, 'force_join_channel', channel);
+      await saveSetting(env, 'force_join_url', joinUrl);
+    } catch {
+      await telegramApi(token, 'sendMessage', { chat_id: chatId, text: fa ? '❌ ذخیره نشد؛ D1 را چک کن.' : '❌ Could not save; check D1.' });
+      return json({ ok: true, error: 'storage_error' });
+    }
+    if (!joinUrl) {
+      await telegramApi(token, 'sendMessage', {
+        chat_id: chatId,
+        text: fa
+          ? 'ℹ️ کانال ذخیره شد ولی لینک عضویت خالیه؛ با /seturl یک لینک دعوت (مثلاً https://t.me/+invite) بگذار.'
+          : 'ℹ️ Channel saved, but the join link is empty; add an invite link with /seturl (e.g. https://t.me/+invite).',
+      });
+    }
+    await showAdminPanel(token, env, chatId, lang);
+    return json({ ok: true, replied: 'setchannel' });
+  }
+
+  if (!isAdminUser && userId > 0) {
+    const cfg = await loadForceJoin(env);
+    if (cfg.enabled && cfg.channel) {
+      const member = await checkChannelMember(token, cfg.channel, userId);
+      if (member === false) {
+        await sendJoinGate(token, chatId, lang, cfg);
+        return json({ ok: true, gated: true });
+      }
+    }
+  }
+
   const kind = cmd === '/start' ? 'start' : cmd === '/play' ? 'play' : cmd === '/help' ? 'help' : 'other';
-  const button = { text: lang === 'fa' ? '🎮 بازی' : '🎮 Play', web_app: { url: `${url.origin}/` } };
-  const sent = await telegramApi(token, 'sendMessage', {
-    chat_id: message.chat.id,
-    text: botReply(firstName, lang, kind),
-    reply_markup: { inline_keyboard: [[button]] },
-    disable_web_page_preview: true,
-  });
-  return json({ ok: true, replied: kind, sent: sent.ok });
+  const sent = await sendBotReply(token, chatId, user, kind, url.origin);
+  return json({ ok: true, replied: kind, sent });
+}
+
+/** Membership check for the mini app itself: verifies Telegram initData and returns the forced-join state. */
+async function handleTelegramMembership(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (!body || typeof body.initData !== 'string') return json({ ok: false, error: 'bad_request' }, 400);
+  const token = getBotToken(env);
+  if (!token) return json({ ok: true, enabled: false, required: false, member: true });
+
+  const user = await verifyInitData(body.initData, token);
+  if (!user) return json({ ok: false, error: 'bad_init_data' }, 401);
+  const cfg = await loadForceJoin(env);
+  if (!cfg.enabled || !cfg.channel) {
+    return json({ ok: true, enabled: false, required: false, member: true, channel: cfg.channel, join_url: cfg.url });
+  }
+  if (user.id && parseAdminIds(env).has(user.id)) {
+    return json({ ok: true, enabled: true, required: true, member: true, admin: true, channel: cfg.channel, join_url: cfg.url });
+  }
+  const member = await checkChannelMember(token, cfg.channel, user.id || 0);
+  if (member === null) return json({ ok: false, error: 'telegram_error' }, 502);
+  return json({ ok: true, enabled: true, required: true, member, channel: cfg.channel, join_url: cfg.url });
 }
 
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
@@ -519,6 +988,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   if (request.method === 'POST' && url.pathname === '/api/score') return handleScore(request, env);
   if ((request.method === 'POST' || request.method === 'GET') && url.pathname === '/api/telegram/setup') return handleTelegramSetup(env, url);
   if (url.pathname === '/api/telegram/webhook') return handleTelegramWebhook(request, env, url);
+  if (request.method === 'POST' && url.pathname === '/api/telegram/membership') return handleTelegramMembership(request, env);
   return json({ ok: false, error: 'not_found' }, 404);
 }
 
