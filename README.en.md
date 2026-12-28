@@ -29,6 +29,7 @@ A Telegram Mini App that also runs like a normal website. Five original games pa
 - 🏆 **Leaderboards that actually work** — the Worker signs each run, stores scores in D1, and serves daily and all-time boards.
 - 🌍 **Bilingual** — full English and Persian UI, with RTL layout plus localized digits and dates.
 - 🕹️ **Works outside Telegram too** — in any browser, on your phone, or on a plain static host with no backend at all.
+- 🤖 **Bot + mini app on the same Worker** — give the Worker your bot token and it registers the webhook, answers `/start` and `/play`, and wires the Play button to the game.
 
 ## 🕹️ The five games
 
@@ -93,27 +94,35 @@ npx wrangler secret put ARCADE_SECRET     # recommended
 npm run worker:deploy
 ```
 
-### ✈️ Put it inside Telegram (and wire up the bot token)
+### 🤖 Telegram bot + mini app, both on one Worker
 
 1. Create a bot in [@BotFather](https://t.me/BotFather) with `/newbot` and copy its token (it looks like `123456789:AAH...`).
 2. Hand the token to your Worker:
    - **Dashboard:** Worker → **Settings → Variables and Secrets → Add → Secret**, name it **`TELEGRAM_BOT_TOKEN`**, paste the token → **Save/Deploy**.
    - **Terminal:** `npx wrangler secret put TELEGRAM_BOT_TOKEN`
-3. Open this URL once (GET is enough) so the Worker checks the token and attaches a "Play" menu button to your bot:
+3. Open this URL once (GET is enough) so the Worker checks the token and registers the bot webhook, the **Play** menu button, and the `/play` + `/help` commands:
    `https://micro-arcade.<your-subdomain>.workers.dev/api/telegram/setup`
    A successful response looks like this:
    ```json
-   { "ok": true, "bot": "@YourBot", "menu_button": { "type": "web_app", "text": "Play", "url": "https://.../" } }
+   {
+     "ok": true,
+     "bot": "@YourBot",
+     "webhook_url": "https://.../api/telegram/webhook",
+     "menu_button": { "type": "web_app", "text": "Play", "web_app": { "url": "https://.../" } },
+     "commands": ["/play", "/help"]
+   }
    ```
-4. Your bot now shows a Play button that launches the game. Prefer doing it by hand? Use `/newapp` in BotFather and give it the same Worker URL.
+4. Open your bot chat, send `/start` or `/play`, or just tap **Play**; the bot replies in your Telegram language (Persian or English) and the game opens.
+5. Prefer doing it by hand? Use `/newapp` in BotFather and give it the same Worker URL.
 
-> The token stays in Worker secrets and never reaches the browser. Everything works without it too — it just saves you from setting up the bot's menu button by hand.
+> The bot runs on the same Worker as the game — no always-on process, no polling server, no extra deploy. The token stays in Worker secrets and never reaches the browser. Everything works without it too; `/api/telegram/setup` just replies `telegram_not_configured`.
 
 ## 🧠 How it works under the hood
 
 1. **The frontend is just static files:** games run in Canvas 2D, sounds are generated on the fly with WebAudio, and the `dist/` build is served straight from Cloudflare's edge.
 2. **One Worker handles the rest:** the `/api/*` routes mint HMAC-signed run tokens, check scores, write them to D1, and return the daily and all-time leaderboards.
 3. **It never stops being playable:** if the Worker can't be reached, the daily seed and leaderboard fall back to the browser.
+4. **The bot lives here too:** with `TELEGRAM_BOT_TOKEN` set, `/api/telegram/webhook` receives Telegram updates and replies with a Play button.
 
 ## 📚 Where to go next
 

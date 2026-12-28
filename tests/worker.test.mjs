@@ -213,6 +213,8 @@ try {
     check('telegram setup without token → 503', setup.status === 503 && setup.data?.error === 'telegram_not_configured', JSON.stringify(setup.data));
     const setupGet = await req('GET', '/api/telegram/setup');
     check('telegram setup GET without token → 503', setupGet.status === 503 && setupGet.data?.error === 'telegram_not_configured');
+    const hook = await req('POST', '/api/telegram/webhook', { update_id: 1 });
+    check('telegram webhook without token → 503', hook.status === 503 && hook.data?.error === 'telegram_not_configured');
   }
   if (spawned) {
     const page = await fetch(`${BASE}/`);

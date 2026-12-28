@@ -18,19 +18,30 @@ Reload the Worker URL: the status pill turns green (`WORKER ONLINE · … MS · 
 
 Optional: **Settings → Variables and Secrets → Add → Secret** `ARCADE_SECRET` (recommended).
 
-## Wire up your Telegram bot (optional)
+## Deploy the bot + mini app together (optional)
 
 1. In [@BotFather](https://t.me/BotFather) run `/newbot` (or pick an existing bot) and copy its token, e.g. `123456789:AAH...`.
 2. Worker → **Settings → Variables and Secrets → Add → Secret**: name **`TELEGRAM_BOT_TOKEN`**, value = your bot token → **Save/Deploy**.
-3. Open `https://<your-worker-url>/api/telegram/setup` once in your browser (GET is fine, `curl -X POST` works too). The Worker checks the token with Telegram and sets the bot's **Play** menu button to your game. Success looks like:
+3. Open `https://<your-worker-url>/api/telegram/setup` once in your browser (GET is fine, `curl -X POST` works too). The Worker checks the token and sets up everything in one go:
+   - registers the webhook at `https://<your-worker-url>/api/telegram/webhook` — the bot runs inside this same Worker (no separate server, no polling);
+   - sets the bot's **Play** menu button to your game;
+   - registers the `/play` and `/help` commands.
+
+   Success looks like:
 
    ```json
-   { "ok": true, "bot": "@YourBot", "menu_button": { "type": "web_app", "text": "Play", "url": "https://.../" } }
+   {
+     "ok": true,
+     "bot": "@YourBot",
+     "webhook_url": "https://.../api/telegram/webhook",
+     "menu_button": { "type": "web_app", "text": "Play", "web_app": { "url": "https://.../" } },
+     "commands": ["/play", "/help"]
+   }
    ```
 
-4. Open the bot chat and tap **Play**. Prefer doing it by hand? Use BotFather `/newapp` with the same Worker URL.
+4. Open the bot chat, send `/start` or `/play` (or tap **Play**): the bot replies in Persian or English based on your Telegram language and sends a button that opens the game. Prefer doing it by hand? Use BotFather `/newapp` with the same Worker URL.
 
-The token stays in Worker secrets and never reaches the browser. Everything works without it; it only automates the bot menu button. If you skip it, `/api/telegram/setup` replies `telegram_not_configured`.
+The token stays in Worker secrets and never reaches the browser. Everything works without it; it only turns on the bot. If you skip it, `/api/telegram/setup` replies `telegram_not_configured`.
 
 📖 Full Persian walkthrough with every button, troubleshooting and BotFather steps: [`../DEPLOY_DASHBOARD_FA.md`](../DEPLOY_DASHBOARD_FA.md).
 

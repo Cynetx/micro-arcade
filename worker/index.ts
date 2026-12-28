@@ -6,11 +6,14 @@
  *   GET  /api/leaderboard  → grouped top players for today or all-time
  *   GET  /api/health       → status for the arcade UI (latency + D1 binding check)
  *   GET  /api/daily        → deterministic daily seeds for all five games
+ *   GET|POST /api/telegram/setup    → verifies TELEGRAM_BOT_TOKEN, sets the bot webhook + menu button
+ *   POST /api/telegram/webhook      → runs the Telegram bot (no polling server needed)
  *
  * Everything else falls through to static assets (the Vite build in ./dist).
  * No bot token, API key or third-party service is required to play. An optional
- * TELEGRAM_BOT_TOKEN secret enables POST/GET /api/telegram/setup, which checks
- * the token and attaches the game as the bot's Play menu button.
+ * TELEGRAM_BOT_TOKEN secret turns the same Worker into the Telegram bot: opening
+ * /api/telegram/setup registers the webhook and the Play menu button, and the
+ * bot answers /start, /play and /help with a button that opens the mini app.
  */
 
 export interface Env {
@@ -352,13 +355,42 @@ function getBotToken(env: Env): string | null {
 interface TelegramResult {
   ok?: boolean;
   description?: string;
-  result?: { username?: string };
+  result?: unknown;
+}
+
+async function telegramApi(token: string, method: string, payload?: unknown): Promise<{ ok: boolean; description?: string; result?: unknown }> {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload ?? {}),
+    });
+    const data = (await res.json().catch(() => null)) as TelegramResult | null;
+    if (res.ok && data?.ok) return { ok: true, result: data.result };
+    return { ok: false, description: data?.description || `http_${res.status}` };
+  } catch {
+    return { ok: false, description: 'network_error' };
+  }
+}
+
+/** Deterministic webhook secret derived from the bot token (never sent to clients). */
+async function webhookSecret(token: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', enc.encode(token), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode('micro-arcade-webhook'));
+  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function sameString(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 /**
- * Optional bot-token helper: verifies TELEGRAM_BOT_TOKEN with getMe and sets the
- * bot's menu button to this Worker's origin as a Telegram Mini App ("Play").
- * The token never leaves the Worker; errors never echo it back.
+ * Optional bot-token setup: verifies TELEGRAM_BOT_TOKEN with getMe, registers
+ * this Worker as the bot's webhook (so the bot itself runs serverless here),
+ * sets the Play menu button and the /play + /help command hints.
  */
 async function handleTelegramSetup(env: Env, url: URL): Promise<Response> {
   const token = getBotToken(env);
@@ -366,32 +398,106 @@ async function handleTelegramSetup(env: Env, url: URL): Promise<Response> {
   const origin = url.origin;
   if (!origin.startsWith('https://')) return json({ ok: false, error: 'https_required' }, 400);
 
-  try {
-    const meRes = await fetch(`https://api.telegram.org/bot${token}/getMe`, { method: 'POST' });
-    const me = (await meRes.json().catch(() => null)) as TelegramResult | null;
-    if (!meRes.ok || !me?.ok) {
-      return json({ ok: false, error: 'telegram_error', detail: me?.description || `http_${meRes.status}` }, 502);
-    }
+  const me = await telegramApi(token, 'getMe');
+  if (!me.ok) return json({ ok: false, error: 'telegram_error', step: 'getMe', detail: me.description }, 502);
 
-    const menuButton = { type: 'web_app', text: 'Play', web_app: { url: `${origin}/` } };
-    const setRes = await fetch(`https://api.telegram.org/bot${token}/setChatMenuButton`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ menu_button: menuButton }),
-    });
-    const set = (await setRes.json().catch(() => null)) as TelegramResult | null;
-    if (!setRes.ok || !set?.ok) {
-      return json({ ok: false, error: 'telegram_error', detail: set?.description || `http_${setRes.status}` }, 502);
-    }
-
-    return json({
-      ok: true,
-      bot: me.result?.username ? `@${me.result.username}` : null,
-      menu_button: menuButton,
-    });
-  } catch {
-    return json({ ok: false, error: 'telegram_unreachable' }, 502);
+  const secret = await webhookSecret(token);
+  const webhookUrl = `${origin}/api/telegram/webhook`;
+  const menuButton = { type: 'web_app', text: 'Play', web_app: { url: `${origin}/` } };
+  const commands = [
+    { command: 'play', description: 'Open the arcade' },
+    { command: 'help', description: 'How to play' },
+  ];
+  const [webhook, menu, hints] = await Promise.all([
+    telegramApi(token, 'setWebhook', { url: webhookUrl, secret_token: secret, allowed_updates: ['message'] }),
+    telegramApi(token, 'setChatMenuButton', { menu_button: menuButton }),
+    telegramApi(token, 'setMyCommands', { commands }),
+  ]);
+  for (const [step, result] of [['setWebhook', webhook], ['setChatMenuButton', menu], ['setMyCommands', hints]] as const) {
+    if (!result.ok) return json({ ok: false, error: 'telegram_error', step, detail: result.description }, 502);
   }
+
+  const bot = (me.result as { username?: string } | undefined)?.username;
+  return json({
+    ok: true,
+    bot: bot ? `@${bot}` : null,
+    webhook_url: webhookUrl,
+    menu_button: menuButton,
+    commands: commands.map((c) => `/${c.command}`),
+  });
+}
+
+interface TelegramUser {
+  first_name?: string;
+  username?: string;
+  is_bot?: boolean;
+  language_code?: string;
+}
+
+interface TelegramMessage {
+  message_id?: number;
+  text?: string;
+  chat?: { id?: number; type?: string };
+  from?: TelegramUser;
+}
+
+interface TelegramUpdate {
+  update_id?: number;
+  message?: TelegramMessage;
+}
+
+function botReply(firstName: string, lang: 'fa' | 'en', kind: 'start' | 'play' | 'help' | 'other'): string {
+  const name = firstName ? ` ${firstName}` : '';
+  if (lang === 'fa') {
+    if (kind === 'start') return `سلام${name}! 🎮 به میکرو آرکید خوش اومدی.\nپنج بازی جمع‌وجور، بدون نصب و بدون سرور. دکمهٔ «بازی» رو بزن و برو!`;
+    if (kind === 'play') return 'آماده‌ای؟ 🎮 دکمهٔ «بازی» رو بزن!';
+    if (kind === 'help') return 'دکمهٔ «بازی» مینی‌اپ رو باز می‌کنه.\nداخل بازی با یک انگشت یا کیبورد بازی کن؛ زبان، صدا و جدول امتیاز هم همون‌جاست.\nدستورها: /play و /help';
+    return 'برای شروع دکمهٔ «بازی» رو بزن 🎮 (یا /help رو بفرست)';
+  }
+  if (kind === 'start') return `Hey${name}! 🎮 Welcome to Micro Arcade.\nFive quick games, no install and no server. Tap Play and jump in!`;
+  if (kind === 'play') return 'Ready? 🎮 Tap Play!';
+  if (kind === 'help') return 'The Play button opens the mini app.\nInside, play with one thumb or your keyboard — language, sound and leaderboards are all there.\nCommands: /play and /help';
+  return 'Tap Play to jump in 🎮 (or send /help)';
+}
+
+/**
+ * Telegram webhook: the bot runs right here inside the Worker. Telegram sends
+ * updates signed with the derived secret token; we answer /start, /play and
+ * /help with a localized message and a button that opens the mini app.
+ */
+async function handleTelegramWebhook(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405, { Allow: 'POST' });
+  const token = getBotToken(env);
+  if (!token) return json({ ok: false, error: 'telegram_not_configured' }, 503);
+
+  const secret = await webhookSecret(token);
+  const got = request.headers.get('x-telegram-bot-api-secret-token') || '';
+  if (!sameString(secret, got)) return json({ ok: false, error: 'unauthorized' }, 401);
+
+  let update: TelegramUpdate;
+  try {
+    update = (await request.json()) as TelegramUpdate;
+  } catch {
+    return json({ ok: false, error: 'bad_request' }, 400);
+  }
+  const message = update?.message;
+  if (!message || !message.chat || typeof message.chat.id !== 'number') return json({ ok: true, ignored: true });
+  if (message.chat.type !== 'private' || message.from?.is_bot) return json({ ok: true, ignored: true });
+  const text = typeof message.text === 'string' ? message.text.trim() : '';
+  if (!text || text.length > 256) return json({ ok: true, ignored: true });
+
+  const lang: 'fa' | 'en' = (message.from?.language_code || '').toLowerCase().startsWith('fa') ? 'fa' : 'en';
+  const firstName = typeof message.from?.first_name === 'string' ? message.from.first_name.trim().slice(0, 40) : '';
+  const cmd = (text.split(/\s+/)[0] || '').toLowerCase().replace(/@[a-z0-9_]+$/i, '');
+  const kind = cmd === '/start' ? 'start' : cmd === '/play' ? 'play' : cmd === '/help' ? 'help' : 'other';
+  const button = { text: lang === 'fa' ? '🎮 بازی' : '🎮 Play', web_app: { url: `${url.origin}/` } };
+  const sent = await telegramApi(token, 'sendMessage', {
+    chat_id: message.chat.id,
+    text: botReply(firstName, lang, kind),
+    reply_markup: { inline_keyboard: [[button]] },
+    disable_web_page_preview: true,
+  });
+  return json({ ok: true, replied: kind, sent: sent.ok });
 }
 
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
@@ -412,6 +518,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   if (request.method === 'POST' && url.pathname === '/api/run/start') return handleRunStart(request, env);
   if (request.method === 'POST' && url.pathname === '/api/score') return handleScore(request, env);
   if ((request.method === 'POST' || request.method === 'GET') && url.pathname === '/api/telegram/setup') return handleTelegramSetup(env, url);
+  if (url.pathname === '/api/telegram/webhook') return handleTelegramWebhook(request, env, url);
   return json({ ok: false, error: 'not_found' }, 404);
 }
 
