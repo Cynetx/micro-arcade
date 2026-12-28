@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#F2ECDF" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="MICRO ARCADE — five tiny, original one-thumb games that live inside Telegram. No servers, no VPS: one Cloudflare Worker, signed runs, daily challenges and a global leaderboard on D1."
+    />
+    <meta property="og:title" content="MICRO ARCADE — 5 tiny Telegram games. 0 servers. 1 Worker." />
+    <meta property="og:description" content="Kabob Rush, Tiny Tornado, Pocket Sumo, Echo Bat and Woolly Barber. Serverless Telegram Mini Apps powered by one Cloudflare Worker." />
+    <title>MICRO ARCADE — 5 tiny Telegram games. 0 servers. 1 Worker.</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <!-- Official Telegram Mini Apps SDK. Fails silently outside Telegram; no secrets are used anywhere. -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div id="boot-screen" aria-live="polite">
+        <div class="boot-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="boot-title">MICRO ARCADE</div>
+        <div class="boot-tagline">5 tiny games · 0 servers · 1 Worker</div>
+        <div class="boot-bar"><i id="boot-bar-fill"></i></div>
+        <div class="boot-status" id="boot-status">Waking the Worker…</div>
+      </div>
+      <div id="hub-view" class="hidden"></div>
+      <div id="game-view" class="hidden"></div>
+      <div id="modal-root" class="modal-root hidden"></div>
+      <div id="toast-root" class="toast-root" aria-live="polite"></div>
+    </div>
+    <noscript>
+      <div style="padding: 32px; font-family: sans-serif">MICRO ARCADE needs JavaScript and WebGL/Canvas to run.</div>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

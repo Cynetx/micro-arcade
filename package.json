@@ -1,0 +1,36 @@
+{
+  "name": "micro-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MICRO ARCADE — five tiny, original Telegram Mini Apps powered by one serverless Cloudflare Worker.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "build:dashboard": "node scripts/build-dashboard-worker.mjs",
+    "build:all": "npm run build && npm run build:dashboard",
+    "preview": "vite preview --host 0.0.0.0",
+    "worker:dev": "wrangler dev",
+    "worker:deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply micro-arcade-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply micro-arcade-db --remote",
+    "test": "node tests/smoke.mjs",
+    "test:worker": "node tests/worker.test.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/space-grotesk": "^6.0.1",
+    "@fontsource/dm-mono": "^6.0.0",
+    "@fontsource/vazirmatn": "^6.0.1"
+  }
+}
