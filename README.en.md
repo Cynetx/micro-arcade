@@ -10,7 +10,7 @@ A mini-game inside a Telegram bot with five games; the bot and the game both run
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Cloudflare D1](https://img.shields.io/badge/Cloudflare-D1-F38020?style=for-the-badge&logo=sqlite&logoColor=white)](https://developers.cloudflare.com/d1/)
 [![MIT License](https://img.shields.io/badge/License-MIT-2E7D32?style=for-the-badge)](LICENSE)
-[![Bilingual UI](https://img.shields.io/badge/UI-English%20%7C%20%D9%81%D8%A7%D8%B1%D8%B3%DB%8C-F2B33D?style=for-the-badge)](#)
+[![Bilingual UI](https://img.shields.io/badge/UI-English%20%7C%20Persian-F2B33D?style=for-the-badge)](#)
 
 **[🇮🇷 فارسی](README.md) · 🇬🇧 English**
 
