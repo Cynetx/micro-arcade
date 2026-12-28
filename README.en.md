@@ -4,7 +4,7 @@
 
 **5 tiny games. 0 servers. 1 Worker.**
 
-A mini-game inside Telegram bots (a Telegram Mini App) with five games; the bot and the game both run on one Cloudflare Worker — no VPS, no server, and no bot token in the frontend.
+A mini-game inside a Telegram bot with five games; the bot and the game both run on one Cloudflare Worker — no server, and the bot token never reaches the browser.
 
 [![Telegram Mini App](https://img.shields.io/badge/Telegram-Mini%20App-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots/webapps)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
@@ -22,19 +22,19 @@ A mini-game inside Telegram bots (a Telegram Mini App) with five games; the bot 
 
 ## ✨ What is Micro Arcade?
 
-Micro Arcade is a **mini-game inside a Telegram bot**: five different games that open inside the bot, and the bot itself runs on the same Cloudflare Worker. No VPS, no Docker and no bot token in the frontend — the token stays in Worker secrets.
+Micro Arcade is a **mini-game inside a Telegram bot**: five different games you open right inside the bot. The bot and the game both run on one Cloudflare Worker — no separate server, and the bot token never reaches the browser.
 
 🎮 **Five games, five genres:** timing, physics, rhythm, reflex and precision; all played with one thumb.
 
 🤖 **Bot and game on one Worker:** the bot answers `/start`, `/play` and `/help` in private chats and sends a `Play` button that opens the game.
 
-🏆 **Leaderboards:** the Worker signs every run, stores scores in `D1` and serves daily and all-time boards.
+🏆 **Leaderboards:** scores are stored in `D1` and shown in daily and all-time boards inside Telegram.
 
-⚡ **Small footprint:** the whole game is about 0.7 MB; graphics use `Canvas` and `SVG`, sounds use `WebAudio`.
+⚡ **Small footprint:** the whole game is about 0.7 MB and has no separate image or audio files; graphics are drawn with `Canvas`/`SVG` and sounds are generated live with `WebAudio`.
 
 🌍 **Bilingual:** English and Persian, with right-to-left layout for Persian.
 
-🕹️ **Also opens in a browser:** paste the Worker URL outside Telegram and the games still work without a backend.
+🕹️ **Also opens in a browser:** paste the game link outside Telegram and all five games still work without the bot.
 
 ---
 
@@ -55,7 +55,7 @@ Micro Arcade is a **mini-game inside a Telegram bot**: five different games that
   <img src="docs/screenshots/game-woolly-trim.png" width="24%" alt="Woolly Barber gameplay" />
 </p>
 
-Everyone gets the same daily challenge: each game's seed comes from the UTC date, so on any given day we all play the same fairground, cave, rhythm and sheep lineup.
+Every day, everyone plays the same version of each game, so your score competes fairly with everyone else's that day.
 
 ---
 
@@ -83,13 +83,13 @@ You can do everything with just a mouse in the Cloudflare dashboard — no termi
 https://<your-worker>.workers.dev/api/telegram/setup
 ```
 
-The Worker checks the token with Telegram, registers the webhook at `/api/telegram/webhook`, sets the `Play` menu button and registers the `/play` and `/help` commands.
+The Worker checks the token and connects the bot to the game: it sets up the message webhook at `/api/telegram/webhook`, adds the `Play` button and registers the `/play` and `/help` commands.
 
 **Step 9 — Start playing in Telegram:** in the bot chat send `/start` or `/play`, or tap `Play`; the bot replies in your Telegram language and the game opens.
 
 Prefer to register the mini app by hand? Send `/newapp` to BotFather and give it the Worker URL.
 
-> The bot token stays in Worker secrets and never reaches the browser. Without a bot token, the game still works in a browser but the bot stays silent; `/api/telegram/setup` replies `telegram_not_configured`. If you switch bots later, set the new token and open the setup URL again.
+> The bot token stays in Worker secrets and never reaches the browser. Without a token, the game works in a browser but the bot stays silent. If you switch bots later, set the new token and open the setup URL again.
 
 Full guide with details, troubleshooting and every Cloudflare button: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)** (Persian).
 
@@ -128,13 +128,13 @@ Paste the `database_id` printed by `d1 create` into `wrangler.jsonc`. After depl
 
 ## 🧠 How it works
 
-**Static frontend:** games run on `Canvas 2D`, sounds are generated with `WebAudio`, and the `dist/` build is served from Cloudflare's edge.
+**The game in the browser:** graphics are drawn on `Canvas 2D` and sounds are generated with `WebAudio`; the game files load from Cloudflare's servers.
 
-**One Worker:** `/api/*` routes mint HMAC-signed tokens, validate scores, store them in `D1` and return the leaderboards.
+**Score storage:** the Worker checks every score, stores it in `D1`, and returns the daily and all-time leaderboards.
 
-**Telegram bot:** with `TELEGRAM_BOT_TOKEN` set, `/api/telegram/webhook` receives Telegram updates and the bot answers with a Play button; no separate server and no polling.
+**Telegram bot:** once the bot token is set, Telegram messages arrive at the same Worker and the bot answers with a Play button; no separate server or always-on process.
 
-**No backend needed:** if the Worker is unreachable, the game falls back to local seeds and keeps scores in the browser.
+**If the Worker is down:** the games keep working with a local version and scores stay in the browser for now.
 
 ---
 
