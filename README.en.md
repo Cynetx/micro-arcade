@@ -103,17 +103,11 @@ Prefer to register the mini app by hand? Send `/newapp` to BotFather and give it
 
 **1) Add admin IDs:** find your numeric Telegram ID (for example from `@userinfobot`). In the Worker go to `Settings → Variables and Secrets`, create a Secret or Variable named `ADMIN_IDS` and put your numeric ID there. For multiple admins, separate IDs with commas: `111111111,222222222`. Like the bot token, this value stays on the Worker.
 
-**2) Open the admin panel:** send `/admin` to the bot in a private chat. The panel shows the forced-join status and buttons for enabling/disabling forced join, setting the channel and refreshing.
+**2) Open the admin panel:** send `/start` to the bot in a private chat; an admin-only button labeled “🛠 Admin panel” appears under the bot's reply. Tap it to open the panel.
 
-**3) Set the channel and toggle:** send one of these commands to the bot:
+The panel shows the forced-join status, channel, join link and D1 connection, with buttons for enabling/disabling forced join, “📢 Set channel”, “🔗 Set join link”, “🔄 Refresh” and “✖️ Close”.
 
-`/setchannel @mychannel`
-
-`/setchannel -1001234567890 https://t.me/+invite`
-
-`/seturl https://t.me/+invite`
-
-Then press the enable button in `/admin`, or send `/setforce on` / `/setforce off` directly.
+**3) Set the channel and link (buttons only):** tap “📢 Set channel”, then send the channel username or numeric ID — for example `@mychannel` or `-1001234567890`. Public channels get an automatic join link. For a private channel, tap “🔗 Set join link” and send the invite link, e.g. `https://t.me/+invite`. Toggle forced join with the enable/disable button in the panel. There is also a “✖️ Cancel” button while entering a value.
 
 **How forced join works:** when enabled, anyone who is not a member of the channel gets a “join the channel first” message with an “I joined” button instead of the normal bot reply. If they open the game from inside Telegram, a “Join our channel to play” screen blocks play until they join. Admin IDs skip this check. The bot must be an admin of the channel to verify membership. Panel settings are stored in the `settings` table of the `D1` database; without D1, changes cannot be saved.
 

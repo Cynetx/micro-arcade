@@ -43,8 +43,8 @@ The token stays in Worker secrets and never reaches the browser. Everything work
 ### Admin panel and forced channel join
 
 1. Find your numeric Telegram ID (e.g. via `@userinfobot`) and add a Secret/Variable named `ADMIN_IDS` (comma-separate multiple IDs) under **Settings → Variables and Secrets** → **Save/Deploy**.
-2. In the bot's private chat send `/admin`. The panel shows the forced-join status and buttons to enable/disable it, set the channel and refresh.
-3. Configure the channel with `/setchannel @mychannel` or `/setchannel -1001234567890 https://t.me/+invite`; change only the link with `/seturl https://t.me/+invite`; toggle directly with `/setforce on` / `/setforce off`.
+2. In the bot's private chat send `/start`; an admin-only “🛠 Admin panel” button appears under the reply. Tap it to open the panel with buttons for enabling/disabling forced join, setting the channel, setting the join link, refreshing and closing.
+3. Tap “📢 Set channel” and send `@mychannel` or `-1001234567890` (optionally followed by a link). Tap “🔗 Set join link” and send `https://t.me/+invite` to change the button link; use “✖️ Cancel” to abort. Everything works with buttons — no admin commands to remember.
 4. When forced join is on, non-admin users must join the channel before the bot replies and before the mini app opens (the game shows a join gate screen). Admin IDs skip the check. The bot must be an admin of the channel. Settings are stored in the D1 `settings` table; without D1 the panel cannot save changes.
 5. Optional env defaults: `FORCE_JOIN_ENABLED`, `FORCE_JOIN_CHANNEL`, `FORCE_JOIN_URL` (panel settings override them). After updating `worker.js`, open `/api/telegram/setup` once to refresh the webhook with inline-button callbacks.
 
