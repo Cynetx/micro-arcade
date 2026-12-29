@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f3e8ff" />
+  <title>🎮 پرامپت‌ساز بازی‌های تلگرامی | MICRO ARCADE Prompt Studio</title>
+  <meta name="description" content="کارگاه پرامپت رؤیایی: اطلاعات بازی‌ات را بده و یک پرامپت حرفه‌ای بگیر که هر هوش مصنوعی با آن یک بازی تک‌فایلی برای Cloudflare Workers می‌سازد." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎮%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #33254f;
+      --ink-soft: #65558a;
+      --rose: #ff9ecb;
+      --lilac: #b9a2ff;
+      --sky: #9ad9ff;
+      --mint: #a8f0dc;
+      --peach: #ffc9a8;
+      --cream: #fff8ef;
+      --glass: rgba(255, 255, 255, 0.58);
+      --glass-strong: rgba(255, 255, 255, 0.78);
+      --line: rgba(123, 96, 190, 0.18);
+      --shadow: 0 24px 60px rgba(137, 109, 199, 0.18);
+      --radius: 26px;
+      --font: 'Vazirmatn', 'Space Grotesk', 'Segoe UI', Tahoma, sans-serif;
+      --font-en: 'Space Grotesk', 'Vazirmatn', 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--ink);
+      background:
+        radial-gradient(1100px 700px at 12% -8%, #ffe1f2 0%, transparent 55%),
+        radial-gradient(900px 650px at 92% 5%, #dff1ff 0%, transparent 55%),
+        radial-gradient(1000px 760px at 50% 108%, #e7dcff 0%, transparent 60%),
+        linear-gradient(160deg, #fdf6ff 0%, #f3f8ff 45%, #fff6fb 100%);
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; }
+
+    /* ── Dreamcore backdrop ─────────────────────────────────────────────── */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.62;
+      animation: drift 24s ease-in-out infinite alternate;
+    }
+
+    .b1 { width: 460px; height: 460px; background: #ffb8dc; top: -140px; right: -90px; }
+    .b2 { width: 420px; height: 420px; background: #b8ccff; top: 18%; left: -140px; animation-delay: -6s; }
+    .b3 { width: 380px; height: 380px; background: #c8ffe9; bottom: -130px; right: 18%; animation-delay: -12s; }
+    .b4 { width: 300px; height: 300px; background: #ffe2b8; top: 55%; right: -110px; animation-delay: -18s; }
+
+    @keyframes drift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(40px, -30px, 0) scale(1.08); }
+      100% { transform: translate3d(-30px, 35px, 0) scale(0.96); }
+    }
+
+    .stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(2px 2px at 12% 22%, #ffffff 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 28% 64%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 44% 14%, #fff3b0 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 62% 36%, #ffffff 50%, transparent 51%),
+        radial-gradient(2.5px 2.5px at 78% 18%, #ffffff 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 88% 72%, #fff3b0 50%, transparent 51%),
+        radial-gradient(2px 2px at 54% 82%, #ffffff 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 8% 86%, #ffffff 50%, transparent 51%);
+      opacity: 0.85;
+      animation: twinkle 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.35; }
+      to { opacity: 0.9; }
+    }
+
+    .grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      width: min(1220px, 100%);
+      margin: 0 auto;
+      padding: 22px clamp(14px, 3vw, 28px) 56px;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    .hero {
+      text-align: center;
+      padding: 10px 0 30px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-en);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      text-decoration: none;
+      color: var(--ink-soft);
+      background: var(--glass);
+      border: 1px solid var(--glass-strong);
+      border-radius: 999px;
+      padding: 8px 14px;
+      backdrop-filter: blur(14px);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .brand:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(137, 109, 199, 0.2); }
+
+    .lang-btn {
+      font-family: var(--font-en);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      border: 1px solid var(--glass-strong);
+      background: var(--glass);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 9px 16px;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .lang-btn:hover { transform: translateY(-1px); background: rgba(255, 255, 255, 0.86); }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #7a4fb5;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.8), rgba(255, 236, 248, 0.8));
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      padding: 7px 16px;
+      border-radius: 999px;
+      box-shadow: 0 10px 26px rgba(180, 140, 230, 0.18);
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 auto 14px;
+      font-size: clamp(32px, 5.6vw, 58px);
+      line-height: 1.2;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      max-width: 900px;
+    }
+
+    .grad {
+      background: linear-gradient(100deg, #ff7fb8 0%, #a77bff 42%, #57b7ff 78%, #45d4b0 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 8px 22px rgba(170, 130, 255, 0.25));
+    }
+
+    .hero-sub {
+      margin: 0 auto;
+      max-width: 660px;
+      color: var(--ink-soft);
+      font-size: clamp(14px, 1.8vw, 16.5px);
+      line-height: 2;
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .pill {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      color: #5a4785;
+      box-shadow: 0 8px 18px rgba(160, 130, 220, 0.12);
+      backdrop-filter: blur(12px);
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────────────── */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .form-col { display: grid; gap: 20px; min-width: 0; }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--glass-strong);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(18px, 2.6vw, 26px);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .num {
+      flex: none;
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      font-family: var(--font-en);
+      font-weight: 700;
+      font-size: 13px;
+      color: #fff;
+      background: linear-gradient(135deg, #ff9ecb, #a78bfa);
+      box-shadow: 0 8px 18px rgba(167, 139, 250, 0.35);
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: clamp(17px, 2vw, 20px);
+      font-weight: 800;
+    }
+
+    .field { margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 7px;
+    }
+
+    label.field-label, .field-label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      opacity: 0.9;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.85;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1.5px solid rgba(160, 135, 220, 0.22);
+      border-radius: 16px;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    textarea { resize: vertical; min-height: 78px; }
+
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2365558a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 14px center;
+      padding-left: 36px;
+    }
+
+    html[dir="ltr"] select { background-position: right 14px center; padding-left: 14px; padding-right: 36px; }
+
+    input[type="text"]::placeholder, textarea::placeholder { color: #a394c2; }
+
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: #b08cff;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 0 4px rgba(176, 140, 255, 0.18);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    /* Chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .chip {
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #5a4785;
+      background: rgba(255, 255, 255, 0.66);
+      border: 1.5px solid rgba(160, 135, 220, 0.22);
+      border-radius: 999px;
+      padding: 7px 13px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+      user-select: none;
+    }
+
+    .chip:hover { transform: translateY(-1px); border-color: rgba(176, 140, 255, 0.55); }
+
+    .chip.active {
+      color: #fff;
+      border-color: transparent;
+      background: linear-gradient(135deg, #ff9ecb, #a78bfa 55%, #7cc8ff);
+      box-shadow: 0 8px 20px rgba(167, 139, 250, 0.35);
+    }
+
+    /* Toggles */
+    .toggles { display: grid; gap: 10px; }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      padding: 11px 14px;
+      cursor: pointer;
+    }
+
+    .toggle-text { display: grid; gap: 2px; }
+    .toggle-text b { font-size: 13.5px; font-weight: 700; }
+    .toggle-text span { font-size: 11.5px; color: var(--ink-soft); }
+
+    .switch {
+      position: relative;
+      flex: none;
+      width: 48px;
+      height: 28px;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(150, 130, 200, 0.25);
+      transition: background 0.2s ease;
+    }
+
+    .track::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 4px 10px rgba(90, 70, 140, 0.22);
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    html[dir="ltr"] .track::after { right: auto; left: 3px; }
+
+    .switch input:checked + .track { background: linear-gradient(135deg, #ff9ecb, #a78bfa); }
+    .switch input:checked + .track::after { transform: translateX(-20px); }
+    html[dir="ltr"] .switch input:checked + .track::after { transform: translateX(20px); }
+    .switch input:focus-visible + .track { outline: 3px solid rgba(167, 139, 250, 0.5); outline-offset: 2px; }
+
+    .fixed-rules {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .rule-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #6b4bb0;
+      background: rgba(237, 226, 255, 0.85);
+      border: 1px solid rgba(183, 155, 255, 0.5);
+      padding: 6px 11px;
+      border-radius: 999px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: 13.5px;
+      border-radius: 999px;
+      padding: 11px 18px;
+      border: 1.5px solid rgba(160, 135, 220, 0.28);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(150, 120, 220, 0.2); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary {
+      border-color: transparent;
+      color: #fff;
+      background: linear-gradient(120deg, #ff8fc4 0%, #a98bff 52%, #6cc7ff 100%);
+      box-shadow: 0 14px 28px rgba(167, 139, 250, 0.36);
+    }
+
+    .btn-primary:hover { box-shadow: 0 18px 34px rgba(167, 139, 250, 0.46); }
+
+    .btn:disabled { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
+
+    /* ── Preview panel ──────────────────────────────────────────────────── */
+    .preview-col {
+      position: sticky;
+      top: 20px;
+      min-width: 0;
+    }
+
+    .preview-card {
+      border-radius: 28px;
+      background: linear-gradient(155deg, #2b2150 0%, #1c1938 55%, #251b42 100%);
+      color: #ece7ff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 30px 70px rgba(72, 52, 128, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 40px);
+    }
+
+    .preview-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .dots { display: inline-flex; gap: 5px; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+    .dots i:nth-child(1) { background: #ff9ecb; }
+    .dots i:nth-child(2) { background: #ffe08a; }
+    .dots i:nth-child(3) { background: #a8f0dc; }
+
+    .preview-title {
+      font-family: var(--font-en);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: rgba(236, 231, 255, 0.78);
+    }
+
+    .preview-head .copy-btn {
+      margin-inline-start: auto;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: 12.5px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #2b2150;
+      background: linear-gradient(120deg, #ffd6ee, #e2d6ff 55%, #cdefff);
+      border-radius: 999px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .preview-head .copy-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); }
+
+    #promptOut {
+      margin: 0;
+      padding: 18px 20px;
+      overflow: auto;
+      flex: 1;
+      min-height: 300px;
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 2;
+      color: #e9e3ff;
+      white-space: pre-wrap;
+      word-break: break-word;
+      direction: rtl;
+      text-align: right;
+    }
+
+    html[dir="ltr"] #promptOut { direction: ltr; text-align: left; font-family: var(--font-en); }
+
+    #promptOut::-webkit-scrollbar { width: 10px; }
+    #promptOut::-webkit-scrollbar-track { background: transparent; }
+    #promptOut::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+
+    .preview-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      color: rgba(236, 231, 255, 0.72);
+    }
+
+    .preview-foot .btn {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #efeaff;
+      padding: 8px 14px;
+      font-size: 12px;
+    }
+
+    .preview-foot .btn:hover { background: rgba(255, 255, 255, 0.14); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25); }
+
+    .counter { font-family: var(--font-en); font-size: 11.5px; letter-spacing: 0.03em; }
+
+    footer {
+      text-align: center;
+      margin-top: 34px;
+      color: #7a6ba1;
+      font-size: 12.5px;
+    }
+
+    footer a { font-weight: 700; text-decoration: none; border-bottom: 1px dashed rgba(122, 107, 161, 0.5); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translate(-50%, 20px);
+      background: #2b2150;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 12px 20px;
+      border-radius: 999px;
+      box-shadow: 0 16px 34px rgba(43, 33, 80, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .preview-col { position: static; }
+      .preview-card { max-height: none; }
+      #promptOut { max-height: 58vh; }
+    }
+
+    @media (max-width: 620px) {
+      .two-col, .three-col { grid-template-columns: 1fr; }
+      .hero-top { margin-bottom: 18px; }
+      .hero { padding-bottom: 20px; }
+      .actions .btn { flex: 1 1 45%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="blob b4"></span>
+    <div class="stars"></div>
+    <div class="grain"></div>
+  </div>
+
+  <div class="page">
+    <header class="hero">
+      <div class="hero-top">
+        <a class="brand" href="../" data-i18n="brand">← MICRO ARCADE</a>
+        <button id="langBtn" class="lang-btn" type="button">EN</button>
+      </div>
+      <div class="hero-badge">✦ <span data-i18n="badge">DREAM PROMPT STUDIO</span> ✦</div>
+      <h1><span data-i18n="title1">کارگاه پرامپت</span> <span class="grad" data-i18n="title2">بازی‌های تلگرامی</span></h1>
+      <p class="hero-sub" data-i18n="sub">ایده‌ات را بگو؛ یک پرامپت کامل و حرفه‌ای می‌سازیم که بدهی به هر هوش مصنوعی تا بازی‌ات را به‌صورت یک فایل روی Cloudflare Workers بسازد — بدون فایل اضافه، بدون دردسر.</p>
+      <div class="hero-pills">
+        <span class="pill">📦 <span data-i18n="pill1">یک فایل worker.js</span></span>
+        <span class="pill">⚡ <span data-i18n="pill2">بدون npm و بیلد</span></span>
+        <span class="pill">🎨 <span data-i18n="pill3">گرافیک و صدای درون‌برنامه‌ای</span></span>
+        <span class="pill">🤖 <span data-i18n="pill4">آماده برای هر هوش مصنوعی</span></span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="form-col">
+        <form id="promptForm" autocomplete="off">
+
+          <div class="card">
+            <div class="card-head">
+              <span class="num">01</span>
+              <h2 data-i18n="s1">جرقهٔ اول: ایده و حس‌وحال</h2>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label class="field-label" for="gameName" data-i18n="nameLabel">اسم بازی</label>
+                <span class="hint" data-i18n="optional">اختیاری</span>
+              </div>
+              <input id="gameName" type="text" data-i18n-ph="namePh" placeholder="مثلاً: نانوایی گربهٔ ماه" />
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label class="field-label" for="gameIdea" data-i18n="ideaLabel">ایدهٔ اصلی بازی</label>
+                <span class="hint" data-i18n="ideaHint">هر چه دقیق‌تر، پرامپت بهتر</span>
+              </div>
+              <textarea id="gameIdea" rows="3" data-i18n-ph="ideaPh" placeholder="مثلاً: یک گربهٔ نانوا روی ماه کلوچه می‌پزد؛ بازیکن با زدن به موقع کلوچه‌ها را از فر درمی‌آورد و ستاره‌های در حال سقوط را می‌گیرد..."></textarea>
+            </div>
+
+            <div class="field">
+              <span class="field-label" data-i18n="genreLabel">ژانر اصلی</span>
+              <div class="chips" id="genreChips" style="margin-top:8px"></div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <span class="field-label" data-i18n="moodLabel">تم و حس‌وحال بصری</span>
+                <span class="hint" data-i18n="multiHint">چندتا هم می‌شود</span>
+              </div>
+              <div class="chips" id="moodChips" style="margin-top:8px"></div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="palette" data-i18n="paletteLabel">پالت رنگی دلخواه</label>
+              <input id="palette" type="text" data-i18n-ph="palettePh" placeholder="مثلاً: صورتی پاستلی، یاسی، آبی آسمانی و کرم؛ با درخشش نرم" style="margin-top:7px" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="num">02</span>
+              <h2 data-i18n="s2">قلب بازی: گیم‌پلی</h2>
+            </div>
+
+            <div class="field">
+              <span class="field-label" data-i18n="controlsLabel">کنترل‌ها</span>
+              <div class="chips" id="controlChips" style="margin-top:8px"></div>
+            </div>
+
+            <div class="field two-col">
+              <div>
+                <label class="field-label" for="view" data-i18n="viewLabel">نمایش و دستگاه</label>
+                <select id="view" style="margin-top:7px">
+                  <option value="responsive" data-i18n="viewResponsive">ریسپانسیو (موبایل + دسکتاپ)</option>
+                  <option value="portrait" data-i18n="viewPortrait">موبایل عمودی (Portrait)</option>
+                  <option value="landscape" data-i18n="viewLandscape">افقی / دسکتاپ (Landscape)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="duration" data-i18n="durationLabel">مدت هر دور بازی</label>
+                <select id="duration" style="margin-top:7px">
+                  <option value="auto" data-i18n="durAuto">خودت متناسب انتخاب کن</option>
+                  <option value="short" data-i18n="durShort">کوتاه؛ حدود ۳۰ تا ۶۰ ثانیه</option>
+                  <option value="medium" data-i18n="durMedium">متوسط؛ حدود ۱ تا ۲ دقیقه</option>
+                  <option value="endless" data-i18n="durEndless">بی‌پایان تا باخت</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="goal" data-i18n="goalLabel">هدف بازی و امتیازدهی</label>
+              <textarea id="goal" rows="2" data-i18n-ph="goalPh" placeholder="مثلاً: هر کلوچهٔ سالم ۱۰ امتیاز، کلوچهٔ طلایی ۵۰ امتیاز؛ هرچه جلوتر بروی سرعت بیشتر می‌شود" style="margin-top:7px"></textarea>
+            </div>
+
+            <div class="field two-col">
+              <div>
+                <label class="field-label" for="winlose" data-i18n="winLoseLabel">شرط برد و باخت</label>
+                <input id="winlose" type="text" data-i18n-ph="winLosePh" placeholder="مثلاً: سه جان؛ با سوختن سه کلوچه بازی تمام می‌شود" style="margin-top:7px" />
+              </div>
+              <div>
+                <label class="field-label" for="difficulty" data-i18n="difficultyLabel">سختی و پیشرفت</label>
+                <input id="difficulty" type="text" data-i18n-ph="difficultyPh" placeholder="مثلاً: آسان شروع شود و هر ۲۰ ثانیه سریع‌تر شود" style="margin-top:7px" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="characters" data-i18n="charactersLabel">شخصیت‌ها، آیتم‌ها و دشمن‌ها</label>
+              <textarea id="characters" rows="2" data-i18n-ph="charactersPh" placeholder="مثلاً: گربهٔ نانوا، کلوچه‌های ستاره‌ای، شهاب‌سنگ‌های شیطون، سپر شکلاتی" style="margin-top:7px"></textarea>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="num">03</span>
+              <h2 data-i18n="s3">سلیقهٔ تو: چی می‌خوای، چی نمی‌خوای</h2>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="wants" data-i18n="wantsLabel">✅ چیزهایی که حتماً باید باشد</label>
+              <textarea id="wants" rows="4" data-i18n-ph="wantsPh" placeholder="هر مورد در یک خط؛ مثلاً:&#10;افکت ذرات و ستاره هنگام شکستن رکورد&#10;دکمهٔ اشتراک امتیاز در تلگرام&#10;موسیقی آرام و رؤیایی" style="margin-top:7px"></textarea>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="avoids" data-i18n="avoidsLabel">❌ چیزهایی که نباید باشد</label>
+              <textarea id="avoids" rows="4" data-i18n-ph="avoidsPh" placeholder="هر مورد در یک خط؛ مثلاً:&#10;بدون تصویر یا فایل صوتی خارجی&#10;بدون پاپ‌آپ تبلیغاتی&#10;بدون منوی شلوغ و رنگ‌های نئون تند" style="margin-top:7px"></textarea>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="extras" data-i18n="extrasLabel">📝 نکته‌های اضافه</label>
+              <textarea id="extras" rows="2" data-i18n-ph="extrasPh" placeholder="هر چیز دیگری که دوست داری هوش مصنوعی بداند..." style="margin-top:7px"></textarea>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="num">04</span>
+              <h2 data-i18n="s4">تنظیمات فنی و خروجی</h2>
+            </div>
+
+            <div class="toggles">
+              <label class="toggle">
+                <span class="toggle-text"><b data-i18n="tBilingual">دو زبانه: فارسی + انگلیسی</b><span data-i18n="tBilingualHint">رابط فارسی راست‌به‌چپ با اعداد فارسی، امکان تغییر زبان داخل بازی</span></span>
+                <span class="switch"><input id="bilingual" type="checkbox" checked /><span class="track"></span></span>
+              </label>
+              <label class="toggle">
+                <span class="toggle-text"><b data-i18n="tTelegram">Mini App تلگرام</b><span data-i18n="tTelegramHint">اسکریپت رسمی تلگرام، BackButton، لرزش و باز شدن داخل ربات</span></span>
+                <span class="switch"><input id="telegram" type="checkbox" checked /><span class="track"></span></span>
+              </label>
+              <label class="toggle">
+                <span class="toggle-text"><b data-i18n="tSound">صدا و موسیقی زنده</b><span data-i18n="tSoundHint">ساخته‌شده با WebAudio؛ بدون فایل صوتی جدا</span></span>
+                <span class="switch"><input id="sound" type="checkbox" checked /><span class="track"></span></span>
+              </label>
+              <label class="toggle">
+                <span class="toggle-text"><b data-i18n="tLocal">ذخیرهٔ رکورد شخصی</b><span data-i18n="tLocalHint">بهترین امتیاز در localStorage مرورگر</span></span>
+                <span class="switch"><input id="localBest" type="checkbox" checked /><span class="track"></span></span>
+              </label>
+              <label class="toggle">
+                <span class="toggle-text"><b data-i18n="tBoard">جدول امتیاز آنلاین با D1</b><span data-i18n="tBoardHint">اختیاری و امن؛ اگر D1 وصل نبود بازی بدون خطا ادامه می‌دهد</span></span>
+                <span class="switch"><input id="leaderboard" type="checkbox" checked /><span class="track"></span></span>
+              </label>
+              <label class="toggle">
+                <span class="toggle-text"><b data-i18n="tShare">دکمهٔ اشتراک امتیاز</b><span data-i18n="tShareHint">اشتراک در تلگرام یا کپی در کلیپ‌بورد</span></span>
+                <span class="switch"><input id="share" type="checkbox" checked /><span class="track"></span></span>
+              </label>
+            </div>
+
+            <div class="field" style="margin-top:16px">
+              <label class="field-label" for="commentStyle" data-i18n="commentLabel">سبک کامنت‌های کد</label>
+              <select id="commentStyle" style="margin-top:7px">
+                <option value="minimal" data-i18n="commentMinimal">تمیز و کم‌کامنت، فقط جاهای مهم</option>
+                <option value="fa" data-i18n="commentFa">کامنت‌های کوتاه فارسی</option>
+                <option value="en" data-i18n="commentEn">کامنت‌های کوتاه انگلیسی</option>
+              </select>
+            </div>
+
+            <div class="fixed-rules">
+              <span class="rule-pill">📦 <span data-i18n="rule1">تک‌فایل worker.js</span></span>
+              <span class="rule-pill">🚫 <span data-i18n="rule2">بدون فایل خارجی</span></span>
+              <span class="rule-pill">⚙️ <span data-i18n="rule3">بدون build و npm</span></span>
+              <span class="rule-pill">✅ <span data-i18n="rule4">کد کامل و قابل اجرا</span></span>
+            </div>
+
+            <div class="actions" style="margin-top:18px">
+              <button type="button" id="randomBtn" class="btn">🎲 <span data-i18n="randomBtn">ایدهٔ تصادفی</span></button>
+              <button type="button" id="resetBtn" class="btn">🧹 <span data-i18n="resetBtn">پاک کردن فرم</span></button>
+              <button type="button" id="generateBtn" class="btn btn-primary">✨ <span data-i18n="generateBtn">ساختن پرامپت</span></button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <aside class="preview-col" id="previewCol">
+        <div class="preview-card">
+          <div class="preview-head">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="preview-title">game-prompt.txt</span>
+            <button type="button" id="copyBtn" class="copy-btn">📋 <span data-i18n="copyBtn">کپی پرامپت</span></button>
+          </div>
+          <pre id="promptOut" dir="auto" aria-live="polite"></pre>
+          <div class="preview-foot">
+            <span class="counter" id="counter">0 chars</span>
+            <button type="button" id="downloadBtn" class="btn">⬇️ <span data-i18n="downloadBtn">دانلود TXT</span></button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <p><span data-i18n="footer1">ساخته‌شده با ✨ برای ساخت بازی‌های تک‌فایلی روی Cloudflare Workers</span> · <a href="../" data-i18n="footer2">بازگشت به میکرو آرکید</a></p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ── Data ────────────────────────────────────────────────────────────
+      const GENRES = [
+        { id: 'timing', fa: 'تایمینگ و زمان‌بندی', en: 'Timing' },
+        { id: 'reflex', fa: 'رفلکس و سرعت', en: 'Reflex' },
+        { id: 'physics', fa: 'فیزیک و رشد', en: 'Physics / growth' },
+        { id: 'puzzle', fa: 'پازل و معمایی', en: 'Puzzle' },
+        { id: 'rhythm', fa: 'ریتم و موسیقی', en: 'Rhythm' },
+        { id: 'runner', fa: 'رانر بی‌پایان', en: 'Endless runner' },
+        { id: 'cooking', fa: 'آشپزی و مدیریت', en: 'Cooking / management' },
+        { id: 'adventure', fa: 'ماجراجویی و داستان', en: 'Adventure' },
+        { id: 'survival', fa: 'بقا و دفاع', en: 'Survival' },
+        { id: 'shooter', fa: 'تیراندازی آرکید', en: 'Arcade shooter' },
+        { id: 'cozy', fa: 'کژوال و آرامش‌بخش', en: 'Cozy / relaxing' },
+        { id: 'horror', fa: 'ترسناک و معمایی', en: 'Horror / mystery' },
+        { id: 'sports', fa: 'ورزشی', en: 'Sports' },
+        { id: 'strategy', fa: 'استراتژی و نوبتی', en: 'Strategy' },
+        { id: 'sim', fa: 'شبیه‌سازی', en: 'Simulation' },
+        { id: 'arcade', fa: 'آرکید کلاسیک', en: 'Classic arcade' }
+      ];
+
+      const MOODS = [
+        { id: 'dreamcore', fa: 'دریم‌کور و رؤیایی', en: 'Dreamcore' },
+        { id: 'cozy', fa: 'دنج و گرم', en: 'Cozy' },
+        { id: 'pastel', fa: 'پاستلی و لطیف', en: 'Pastel' },
+        { id: 'surreal', fa: 'سوررئال و عجیب', en: 'Surreal' },
+        { id: 'retro', fa: 'رترو و نوستالژیک', en: 'Retro' },
+        { id: 'cyberpunk', fa: 'سایبرپانک و نئون', en: 'Cyberpunk neon' },
+        { id: 'anime', fa: 'انیمه‌ای', en: 'Anime' },
+        { id: 'nature', fa: 'طبیعت و جنگل', en: 'Nature / forest' },
+        { id: 'space', fa: 'فضا و کهکشان', en: 'Space' },
+        { id: 'cute', fa: 'بامزه و حیوانی', en: 'Cute animals' },
+        { id: 'horror', fa: 'ترسناک و تاریک', en: 'Dark horror' },
+        { id: 'minimal', fa: 'مینیمال و تمیز', en: 'Minimal' },
+        { id: 'persian', fa: 'ایرانی و شرقی', en: 'Persian / oriental' },
+        { id: 'vintage', fa: 'وینتیج و کاغذی', en: 'Vintage paper' },
+        { id: 'ocean', fa: 'اقیانوس و زیر آب', en: 'Ocean' },
+        { id: 'candy', fa: 'آب‌نباتی و شیرین', en: 'Candy' },
+        { id: 'pixel', fa: 'پیکسل‌آرت', en: 'Pixel art' },
+        { id: 'hand', fa: 'دست‌کشیده و نقاشی', en: 'Hand-drawn' }
+      ];
+
+      const CONTROLS = [
+        { id: 'tap', fa: 'لمس / تک‌ضربه‌ای', en: 'Tap' },
+        { id: 'hold', fa: 'نگه‌داشتن', en: 'Hold' },
+        { id: 'drag', fa: 'کشیدن / سوایپ', en: 'Drag / swipe' },
+        { id: 'keyboard', fa: 'کیبورد (WASD / کلیدها)', en: 'Keyboard (WASD / arrows)' },
+        { id: 'mouse', fa: 'ماوس', en: 'Mouse' },
+        { id: 'tilt', fa: 'حرکت گوشی (Tilt)', en: 'Device motion (tilt)' }
+      ];
+
+      const I18N = {
+        fa: {
+          brand: '← MICRO ARCADE',
+          langBtn: 'EN',
+          badge: 'DREAM PROMPT STUDIO',
+          title1: 'کارگاه پرامپت',
+          title2: 'بازی‌های تلگرامی',
+          sub: 'ایده‌ات را بگو؛ یک پرامپت کامل و حرفه‌ای می‌سازیم که بدهی به هر هوش مصنوعی تا بازی‌ات را به‌صورت یک فایل روی Cloudflare Workers بسازد — بدون فایل اضافه، بدون دردسر.',
+          pill1: 'یک فایل worker.js',
+          pill2: 'بدون npm و بیلد',
+          pill3: 'گرافیک و صدای درون‌برنامه‌ای',
+          pill4: 'آماده برای هر هوش مصنوعی',
+          s1: 'جرقهٔ اول: ایده و حس‌وحال',
+          s2: 'قلب بازی: گیم‌پلی',
+          s3: 'سلیقهٔ تو: چی می‌خوای، چی نمی‌خوای',
+          s4: 'تنظیمات فنی و خروجی',
+          optional: 'اختیاری',
+          nameLabel: 'اسم بازی', namePh: 'مثلاً: نانوایی گربهٔ ماه',
+          ideaLabel: 'ایدهٔ اصلی بازی', ideaHint: 'هر چه دقیق‌تر، پرامپت بهتر',
+          ideaPh: 'مثلاً: یک گربهٔ نانوا روی ماه کلوچه می‌پزد؛ بازیکن با زدن به موقع کلوچه‌ها را از فر درمی‌آورد و ستاره‌های در حال سقوط را می‌گیرد...',
+          genreLabel: 'ژانر اصلی',
+          moodLabel: 'تم و حس‌وحال بصری', multiHint: 'چندتا هم می‌شود',
+          paletteLabel: 'پالت رنگی دلخواه', palettePh: 'مثلاً: صورتی پاستلی، یاسی، آبی آسمانی و کرم؛ با درخشش نرم',
+          controlsLabel: 'کنترل‌ها',
+          viewLabel: 'نمایش و دستگاه',
+          viewResponsive: 'ریسپانسیو (موبایل + دسکتاپ)', viewPortrait: 'موبایل عمودی (Portrait)', viewLandscape: 'افقی / دسکتاپ (Landscape)',
+          durationLabel: 'مدت هر دور بازی',
+          durAuto: 'خودت متناسب انتخاب کن', durShort: 'کوتاه؛ حدود ۳۰ تا ۶۰ ثانیه', durMedium: 'متوسط؛ حدود ۱ تا ۲ دقیقه', durEndless: 'بی‌پایان تا باخت',
+          goalLabel: 'هدف بازی و امتیازدهی', goalPh: 'مثلاً: هر کلوچهٔ سالم ۱۰ امتیاز، کلوچهٔ طلایی ۵۰ امتیاز؛ هرچه جلوتر بروی سرعت بیشتر می‌شود',
+          winLoseLabel: 'شرط برد و باخت', winLosePh: 'مثلاً: سه جان؛ با سوختن سه کلوچه بازی تمام می‌شود',
+          difficultyLabel: 'سختی و پیشرفت', difficultyPh: 'مثلاً: آسان شروع شود و هر ۲۰ ثانیه سریع‌تر شود',
+          charactersLabel: 'شخصیت‌ها، آیتم‌ها و دشمن‌ها', charactersPh: 'مثلاً: گربهٔ نانوا، کلوچه‌های ستاره‌ای، شهاب‌سنگ‌های شیطون، سپر شکلاتی',
+          wantsLabel: '✅ چیزهایی که حتماً باید باشد',
+          wantsPh: 'هر مورد در یک خط؛ مثلاً:\nافکت ذرات و ستاره هنگام شکستن رکورد\nدکمهٔ اشتراک امتیاز در تلگرام\nموسیقی آرام و رؤیایی',
+          avoidsLabel: '❌ چیزهایی که نباید باشد',
+          avoidsPh: 'هر مورد در یک خط؛ مثلاً:\nبدون تصویر یا فایل صوتی خارجی\nبدون پاپ‌آپ تبلیغاتی\nبدون منوی شلوغ و رنگ‌های نئون تند',
+          extrasLabel: '📝 نکته‌های اضافه', extrasPh: 'هر چیز دیگری که دوست داری هوش مصنوعی بداند...',
+          tBilingual: 'دو زبانه: فارسی + انگلیسی', tBilingualHint: 'رابط فارسی راست‌به‌چپ با اعداد فارسی، امکان تغییر زبان داخل بازی',
+          tTelegram: 'Mini App تلگرام', tTelegramHint: 'اسکریپت رسمی تلگرام، BackButton، لرزش و باز شدن داخل ربات',
+          tSound: 'صدا و موسیقی زنده', tSoundHint: 'ساخته‌شده با WebAudio؛ بدون فایل صوتی جدا',
+          tLocal: 'ذخیرهٔ رکورد شخصی', tLocalHint: 'بهترین امتیاز در localStorage مرورگر',
+          tBoard: 'جدول امتیاز آنلاین با D1', tBoardHint: 'اختیاری و امن؛ اگر D1 وصل نبود بازی بدون خطا ادامه می‌دهد',
+          tShare: 'دکمهٔ اشتراک امتیاز', tShareHint: 'اشتراک در تلگرام یا کپی در کلیپ‌بورد',
+          commentLabel: 'سبک کامنت‌های کد', commentMinimal: 'تمیز و کم‌کامنت، فقط جاهای مهم', commentFa: 'کامنت‌های کوتاه فارسی', commentEn: 'کامنت‌های کوتاه انگلیسی',
+          rule1: 'تک‌فایل worker.js', rule2: 'بدون فایل خارجی', rule3: 'بدون build و npm', rule4: 'کد کامل و قابل اجرا',
+          randomBtn: 'ایدهٔ تصادفی', resetBtn: 'پاک کردن فرم', generateBtn: 'ساختن پرامپت',
+          copyBtn: 'کپی پرامپت', downloadBtn: 'دانلود TXT',
+          footer1: 'ساخته‌شده با ✨ برای ساخت بازی‌های تک‌فایلی روی Cloudflare Workers', footer2: 'بازگشت به میکرو آرکید',
+          copied: 'پرامپت کپی شد! 📋✨', copyFail: 'کپی نشد؛ متن را دستی انتخاب کن.',
+          resetDone: 'فرم پاک شد 🧹', randomDone: 'یه ایدهٔ باحال اومد! 🎲', generated: 'پرامپت آماده‌ست ✨',
+          charSuffix: 'کاراکتر'
+        },
+        en: {
+          brand: '← MICRO ARCADE',
+          langBtn: 'فارسی',
+          badge: 'DREAM PROMPT STUDIO',
+          title1: 'Prompt Studio for',
+          title2: 'Telegram Mini Games',
+          sub: 'Tell us your idea and get a complete, professional prompt to hand to any AI so it builds your game as one file on Cloudflare Workers — no extra files, no hassle.',
+          pill1: 'One worker.js file',
+          pill2: 'No npm or build step',
+          pill3: 'In-app graphics & sound',
+          pill4: 'Ready for any AI',
+          s1: 'First spark: idea & vibe',
+          s2: 'Heart of the game: gameplay',
+          s3: 'Your taste: do’s & don’ts',
+          s4: 'Tech settings & output',
+          optional: 'optional',
+          nameLabel: 'Game name', namePh: 'e.g. Moon Cat Bakery',
+          ideaLabel: 'Core game idea', ideaHint: 'The more detail, the better the prompt',
+          ideaPh: 'e.g. A baker cat on the moon bakes cookies; the player taps at the right moment to pull them out of the oven and catches falling stars...',
+          genreLabel: 'Main genre',
+          moodLabel: 'Visual theme & mood', multiHint: 'pick a few',
+          paletteLabel: 'Color palette', palettePh: 'e.g. pastel pink, lilac, sky blue and cream with a soft glow',
+          controlsLabel: 'Controls',
+          viewLabel: 'View & device',
+          viewResponsive: 'Responsive (mobile + desktop)', viewPortrait: 'Mobile portrait', viewLandscape: 'Landscape / desktop',
+          durationLabel: 'Round length',
+          durAuto: 'Pick whatever fits', durShort: 'Short — around 30–60 seconds', durMedium: 'Medium — around 1–2 minutes', durEndless: 'Endless until you lose',
+          goalLabel: 'Goal & scoring', goalPh: 'e.g. 10 points per perfect cookie, 50 for a golden one; speed ramps up as you go',
+          winLoseLabel: 'Win / lose condition', winLosePh: 'e.g. three lives; burning three cookies ends the run',
+          difficultyLabel: 'Difficulty & progression', difficultyPh: 'e.g. start easy and get faster every 20 seconds',
+          charactersLabel: 'Characters, items & enemies', charactersPh: 'e.g. baker cat, star cookies, cheeky meteors, a chocolate shield',
+          wantsLabel: '✅ Must-haves',
+          wantsPh: 'One per line, e.g.:\nparticle sparkles when you beat a high score\nshare-score button in Telegram\ncalm dreamy music',
+          avoidsLabel: '❌ Must-not-haves',
+          avoidsPh: 'One per line, e.g.:\nno external image or audio files\nno ad popups\nno cluttered menus or harsh neon colors',
+          extrasLabel: '📝 Extra notes', extrasPh: 'Anything else you want the AI to know...',
+          tBilingual: 'Bilingual: English + Persian', tBilingualHint: 'Full RTL Persian UI with Persian digits and an in-game language switch',
+          tTelegram: 'Telegram Mini App', tTelegramHint: 'Official Telegram SDK, BackButton, haptics and running inside a bot',
+          tSound: 'Live sound & music', tSoundHint: 'Built with WebAudio — no separate audio files',
+          tLocal: 'Personal best score', tLocalHint: 'Saved in the browser’s localStorage',
+          tBoard: 'Online D1 leaderboard', tBoardHint: 'Optional and safe; if D1 is missing, the game keeps working',
+          tShare: 'Share score button', tShareHint: 'Share via Telegram or copy to clipboard',
+          commentLabel: 'Code comment style', commentMinimal: 'Clean & minimal, only where it matters', commentFa: 'Short Persian comments', commentEn: 'Short English comments',
+          rule1: 'Single worker.js file', rule2: 'No external files', rule3: 'No build or npm', rule4: 'Complete runnable code',
+          randomBtn: 'Random idea', resetBtn: 'Reset form', generateBtn: 'Generate prompt',
+          copyBtn: 'Copy prompt', downloadBtn: 'Download TXT',
+          footer1: 'Made with ✨ for single-file games on Cloudflare Workers', footer2: 'Back to Micro Arcade',
+          copied: 'Prompt copied! 📋✨', copyFail: 'Copy failed; please select the text manually.',
+          resetDone: 'Form cleared 🧹', randomDone: 'A fresh dreamy idea! 🎲', generated: 'Prompt is ready ✨',
+          charSuffix: 'chars'
+        }
+      };
+
+      // ── State ───────────────────────────────────────────────────────────
+      const state = {
+        lang: 'fa',
+        genre: '',
+        moods: new Set(),
+        controls: new Set()
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const form = $('promptForm');
+      const promptOut = $('promptOut');
+      const toastEl = $('toast');
+      const t = (key) => (I18N[state.lang] && I18N[state.lang][key]) || key;
+      const labelOf = (item) => item[state.lang] || item.fa;
+      const val = (id) => ($(id) ? $(id).value.trim() : '');
+      const checked = (id) => Boolean($(id) && $(id).checked);
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        window.clearTimeout(toast._timer);
+        toast._timer = window.setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      // ── Chips ───────────────────────────────────────────────────────────
+      function renderChips(containerId, items, selected, multi, onChange) {
+        const box = $(containerId);
+        box.innerHTML = '';
+        for (const item of items) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip' + (multi ? (selected.has(item.id) ? ' active' : '') : selected === item.id ? ' active' : '');
+          btn.textContent = labelOf(item);
+          btn.setAttribute('aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
+          btn.addEventListener('click', () => {
+            if (multi) {
+              if (selected.has(item.id)) selected.delete(item.id);
+              else {
+                if (selected.size >= 4) {
+                  toast(state.lang === 'fa' ? 'حداکثر ۴ مورد انتخاب کن ✨' : 'Pick up to 4 ✨');
+                  return;
+                }
+                selected.add(item.id);
+              }
+            } else {
+              selected = selected === item.id ? '' : item.id;
+            }
+            onChange(selected);
+            renderChips(containerId, items, selected, multi, onChange);
+            updatePrompt();
+          });
+          box.appendChild(btn);
+        }
+      }
+
+      function renderAllChips() {
+        renderChips('genreChips', GENRES, state.genre, false, (v) => { state.genre = v; });
+        renderChips('moodChips', MOODS, state.moods, true, () => {});
+        renderChips('controlChips', CONTROLS, state.controls, true, () => {});
+      }
+
+      // ── Prompt builder ──────────────────────────────────────────────────
+      function bullets(text) {
+        return text
+          .split(/\n+/)
+          .map((line) => line.trim().replace(/^[-•*]\s*/, ''))
+          .filter(Boolean)
+          .map((line) => `- ${line}`)
+          .join('\n');
+      }
+
+      const VIEW_TEXT = {
+        fa: { responsive: 'ریسپانسیو؛ روی موبایل عمودی و دسکتاپ افقی عالی باشد', portrait: 'موبایل عمودی (Portrait) با تمام‌صفحه', landscape: 'افقی / دسکتاپ (Landscape)' },
+        en: { responsive: 'Responsive; great on mobile portrait and desktop landscape', portrait: 'Mobile portrait, full-bleed', landscape: 'Landscape / desktop' }
+      };
+      const DURATION_TEXT = {
+        fa: { auto: 'خودت متناسب با گیم‌پلی انتخاب کن', short: 'کوتاه؛ حدود ۳۰ تا ۶۰ ثانیه', medium: 'متوسط؛ حدود ۱ تا ۲ دقیقه', endless: 'بی‌پایان تا باخت' },
+        en: { auto: 'Pick whatever fits the gameplay', short: 'Short — around 30–60 seconds', medium: 'Medium — around 1–2 minutes', endless: 'Endless until you lose' }
+      };
+      const COMMENT_TEXT = {
+        fa: { minimal: 'فقط جاهای مهم و ضروری کامنت بگذار', fa: 'کامنت‌های کوتاه فارسی', en: 'کامنت‌های کوتاه انگلیسی' },
+        en: { minimal: 'Only comment where it really matters', fa: 'Short Persian comments', en: 'Short English comments' }
+      };
+
+      function selectedLabels(setOrId, list) {
+        if (Array.isArray(setOrId)) return setOrId.map((id) => labelOf(list.find((x) => x.id === id))).filter(Boolean).join('، ');
+        const item = list.find((x) => x.id === setOrId);
+        return item ? labelOf(item) : '';
+      }
+
+      function buildPrompt() {
+        const fa = state.lang === 'fa';
+        const name = val('gameName') || (fa ? 'خودت یک اسم کوتاه، به‌یادماندنی و متناسب با تم انتخاب کن' : 'Pick a short, memorable name that fits the vibe');
+        const idea = val('gameIdea') || (fa ? 'خودت بر اساس ژانر و تم، یک ایدهٔ نو، ساده و سرگرم‌کننده طراحی کن' : 'Design a fresh, simple and fun idea based on the genre and mood');
+        const genre = selectedLabels(state.genre, GENRES) || (fa ? 'یک ترکیب خلاقانه از آرکید، رفلکس و کژوال' : 'A creative blend of arcade, reflex and casual');
+        const moods = selectedLabels([...state.moods], MOODS) || (fa ? 'دریم‌کور، رؤیایی، پاستلی و کمی نوستالژیک' : 'Dreamcore, dreamy, pastel and a little nostalgic');
+        const palette = val('palette') || (fa ? 'رنگ‌های پاستلی رؤیایی: صورتی، یاسی، آبی آسمانی و کرم با درخشش نرم' : 'Dreamy pastels: pink, lilac, sky blue and cream with a soft glow');
+        const controls = selectedLabels([...state.controls], CONTROLS) || (fa ? 'لمس / تک‌ضربه‌ای روی موبایل و کیبورد روی دسکتاپ' : 'Tap on mobile and keyboard on desktop');
+        const view = (VIEW_TEXT[state.lang][val('view')] || VIEW_TEXT[state.lang].responsive);
+        const duration = (DURATION_TEXT[state.lang][val('duration')] || DURATION_TEXT[state.lang].auto);
+        const comment = (COMMENT_TEXT[state.lang][val('commentStyle')] || COMMENT_TEXT[state.lang].minimal);
+        const goal = val('goal');
+        const winlose = val('winlose');
+        const difficulty = val('difficulty');
+        const characters = val('characters');
+        const wants = val('wants');
+        const avoids = val('avoids');
+        const extras = val('extras');
+
+        const out = [];
+        if (fa) {
+          out.push('# 🎮 پرامپت ساخت بازی برای Cloudflare Workers');
+          out.push('');
+          out.push('تو یک توسعه‌دهندهٔ ارشد بازی‌های وب و متخصص Cloudflare Workers هستی. یک بازی کامل، واقعی، جذاب و قابل اجرا با مشخصات زیر بساز. هر جا در خواسته‌ها ابهام بود، خودت بهترین تصمیم خلاقانه و فنی را بگیر.');
+          out.push('');
+          out.push('## 🎨 هویت بازی');
+          out.push(`- نام بازی: ${name}`);
+          out.push(`- ژانر: ${genre}`);
+          out.push(`- ایدهٔ اصلی: ${idea}`);
+          out.push(`- تم و حس‌وحال بصری: ${moods}`);
+          out.push(`- پالت رنگی: ${palette}`);
+          out.push(`- نمایش و دستگاه: ${view}`);
+          out.push(`- کنترل‌ها: ${controls}`);
+          out.push('');
+          out.push('## 🕹️ گیم‌پلی');
+          out.push(`- هدف و امتیازدهی: ${goal || (fa ? 'خودت یک سیستم امتیازدهی ساده، واضح و اعتیادآور طراحی کن' : '')}`);
+          out.push(`- شرط برد و باخت: ${winlose || (fa ? 'خودت شرط برد/باخت متناسب با ژانر طراحی کن' : '')}`);
+          out.push(`- سختی و پیشرفت: ${difficulty || (fa ? 'شروع آسان و افزایش تدریجی چالش' : '')}`);
+          out.push(`- مدت هر دور: ${duration}`);
+          out.push(`- شخصیت‌ها، آیتم‌ها و دشمن‌ها: ${characters || (fa ? 'خودت چند شخصیت/آیتم بامزه و متناسب با تم طراحی و با Canvas/SVG بکش' : '')}`);
+          out.push('');
+          out.push('## ✅ چیزهایی که باید در بازی باشد');
+          out.push(wants ? bullets(wants) : '- حس بازی روان و فوری، بازخورد بصری و صوتی واضح، و جزئیات خلاقانهٔ متناسب با تم');
+          out.push('');
+          out.push('## ❌ چیزهایی که نباید باشد');
+          out.push(avoids ? bullets(avoids) : '- هیچ وابستگی خارجی، فایل جدا، کد ناقص یا منوی شلوغی نباید باشد');
+          if (extras) {
+            out.push('');
+            out.push('## 📝 نکته‌های اضافه');
+            out.push(bullets(extras));
+          }
+          out.push('');
+          out.push('## 🛠️ قوانین فنی (حتماً رعایت کن)');
+          out.push('- خروجی نهایی فقط و فقط **یک فایل** به نام `worker.js` باشد؛ HTML، CSS، جاوااسکریپت، گرافیک و صدا همه داخل همان یک فایل قرار بگیرند.');
+          out.push('- هیچ فایل جدا (CSS/JS/HTML/تصویر/صوت/فونت)، هیچ `npm install`، هیچ بیلد استپ، هیچ فریمورک اضافه و هیچ CDN خارجی — به‌جز اسکریپت رسمی تلگرام در صورت نیاز — استفاده نکن.');
+          out.push('- کد باید کامل، تمیز و بدون هیچ `TODO`، `...` یا بخش جای‌خالی باشد و همین‌طور که هست آمادهٔ کپی/آپلود در Cloudflare Workers Dashboard باشد.');
+          out.push('- ساختار Worker باید ES Module باشد: `export default { async fetch(request, env, ctx) { ... } }` و مسیر اصلی `/` کل بازی را سرو کند.');
+          out.push('- بازی را با Canvas 2D یا DOM/CSS (ترجیحاً Canvas 2D برای گیم‌پلی) بساز؛ اندازه‌ها با `resize` و `devicePixelRatio` هماهنگ باشند و روی موبایل و دسکتاپ بی‌عیب کار کند.');
+          if (checked('sound')) out.push('- همهٔ صداها و موسیقی را کاملاً با WebAudio و به‌صورت زنده بساز؛ هیچ فایل صوتی خارجی استفاده نکن.');
+          if (checked('bilingual')) out.push('- رابط بازی دوزبانه فارسی/انگلیسی باشد؛ فارسی کاملاً راست‌به‌چپ (RTL) با اعداد فارسی و دکمهٔ تغییر زبان داخل بازی.');
+          if (checked('telegram')) out.push('- به‌عنوان Telegram Mini App هم کار کند: اسکریپت `https://telegram.org/js/telegram-web-app.js` را لود کن و از `Telegram.WebApp.ready()`، `expand()`، `BackButton`، `HapticFeedback` و رنگ‌های تم استفاده کن؛ بیرون تلگرام هم بدون خطا کار کند.');
+          if (checked('localBest')) out.push('- بهترین رکورد را در `localStorage` ذخیره و نمایش بده؛ اگر در دسترس نبود خطا نده.');
+          if (checked('leaderboard')) out.push('- جدول امتیاز آنلاین اختیاری با D1: اگر `env.DB` موجود بود امتیاز را در جدول `scores` ذخیره کن (جدول را خودکار با `CREATE TABLE IF NOT EXISTS` بساز) و جدول روزانه/کلی برگردان؛ اگر D1 وصل نبود بازی بدون هیچ خطایی با رکورد محلی ادامه دهد. هیچ کلید یا توکن محرمانه‌ای در فرانت‌اند نگذار.');
+          if (checked('share')) out.push('- دکمهٔ اشتراک امتیاز در تلگرام با `Telegram.WebApp.openTelegramLink` و بیرون تلگرام با Web Share API یا کپی در کلیپ‌بورد.');
+          out.push(`- سبک کامنت‌ها: ${comment}.`);
+          out.push('- طراحی بصری باید واقعاً خوشگل، منسجم و متناسب با تم انتخابی باشد؛ صفحهٔ شروع، راهنما، امتیاز، پایان بازی و افکت‌های گذار تمیز داشته باشد و گیم‌پلی در ۱۰ ثانیهٔ اول کاملاً واضح باشد.');
+          out.push('');
+          out.push('## 📦 خروجی نهایی');
+          out.push('کد کامل `worker.js` را در یک بلوک کد بده. قبل از کد فقط در ۲ تا ۴ خط خلاصهٔ ایده و کنترل‌ها را بنویس و بعد از کد هیچ توضیح اضافه‌ای نده.');
+        } else {
+          out.push('# 🎮 Prompt: build a game for Cloudflare Workers');
+          out.push('');
+          out.push('You are a senior web game developer and Cloudflare Workers expert. Build a complete, real, polished and playable game with the specification below. Whenever a detail is ambiguous, make the best creative and technical decision yourself.');
+          out.push('');
+          out.push('## 🎨 Game identity');
+          out.push(`- Name: ${name}`);
+          out.push(`- Genre: ${genre}`);
+          out.push(`- Core idea: ${idea}`);
+          out.push(`- Visual theme & mood: ${moods}`);
+          out.push(`- Color palette: ${palette}`);
+          out.push(`- View & device: ${view}`);
+          out.push(`- Controls: ${controls}`);
+          out.push('');
+          out.push('## 🕹️ Gameplay');
+          out.push(`- Goal & scoring: ${goal || 'Design a simple, clear and addictive scoring system yourself'}`);
+          out.push(`- Win / lose condition: ${winlose || 'Design a fitting win/lose condition for the genre'}`);
+          out.push(`- Difficulty & progression: ${difficulty || 'Start easy and ramp up the challenge gradually'}`);
+          out.push(`- Round length: ${duration}`);
+          out.push(`- Characters, items & enemies: ${characters || 'Invent a few charming characters/items that fit the theme and draw them with Canvas/SVG'}`);
+          out.push('');
+          out.push('## ✅ Must-haves');
+          out.push(wants ? bullets(wants) : '- Snappy, responsive feel, clear visual/audio feedback and creative details that match the theme');
+          out.push('');
+          out.push('## ❌ Must-not-haves');
+          out.push(avoids ? bullets(avoids) : '- No external dependencies, separate files, incomplete code or cluttered menus');
+          if (extras) {
+            out.push('');
+            out.push('## 📝 Extra notes');
+            out.push(bullets(extras));
+          }
+          out.push('');
+          out.push('## 🛠️ Technical rules (mandatory)');
+          out.push('- The final output must be **one single file** named `worker.js`; HTML, CSS, JavaScript, graphics and sound all live inside that file.');
+          out.push('- No separate files (CSS/JS/HTML/images/audio/fonts), no `npm install`, no build step, no extra frameworks and no external CDN — except the official Telegram script when needed.');
+          out.push('- The code must be complete and clean, with no `TODO`, `...` or placeholder sections, ready to paste/upload into the Cloudflare Workers dashboard as-is.');
+          out.push('- Use the ES Module Worker shape: `export default { async fetch(request, env, ctx) { ... } }` and serve the whole game at `/`.');
+          out.push('- Build the game with Canvas 2D or DOM/CSS (Canvas 2D preferred for gameplay); handle `resize` and `devicePixelRatio` and work flawlessly on mobile and desktop.');
+          if (checked('sound')) out.push('- Synthesize all sound effects and music live with WebAudio; do not use any external audio files.');
+          if (checked('bilingual')) out.push('- Make the UI bilingual English/Persian with full RTL Persian, Persian digits and an in-game language switch.');
+          if (checked('telegram')) out.push('- Work as a Telegram Mini App too: load `https://telegram.org/js/telegram-web-app.js` and use `Telegram.WebApp.ready()`, `expand()`, `BackButton`, `HapticFeedback` and theme colors; keep working without errors outside Telegram.');
+          if (checked('localBest')) out.push('- Save and show the personal best in `localStorage`; fail gracefully if unavailable.');
+          if (checked('leaderboard')) out.push('- Optional online leaderboard on D1: when `env.DB` exists, store scores in a `scores` table (create it lazily with `CREATE TABLE IF NOT EXISTS`) and return daily/all-time boards; when D1 is missing, keep working with local scores. Never put secrets or tokens in the frontend.');
+          if (checked('share')) out.push('- Add a share-score button using `Telegram.WebApp.openTelegramLink` inside Telegram and Web Share API or clipboard copy outside it.');
+          out.push(`- Comment style: ${comment}.`);
+          out.push('- The visual design must be genuinely beautiful, cohesive and true to the chosen theme: start screen, how-to-play, score, game-over and smooth transitions; gameplay must be obvious within the first 10 seconds.');
+          out.push('');
+          out.push('## 📦 Final output');
+          out.push('Return the complete `worker.js` in a single code block. Before the code, write only a 2–4 line summary of the idea and controls, and add nothing after the code.');
+        }
+        return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+      }
+
+      // ── Render / events ─────────────────────────────────────────────────
+      let promptText = '';
+
+      function updatePrompt() {
+        promptText = buildPrompt();
+        promptOut.textContent = promptText;
+        const n = promptText.length;
+        const num = state.lang === 'fa' ? n.toLocaleString('fa-IR') : n.toLocaleString('en-US');
+        $('counter').textContent = `${num} ${t('charSuffix')}`;
+      }
+
+      function applyLang() {
+        const fa = state.lang === 'fa';
+        document.documentElement.lang = fa ? 'fa' : 'en';
+        document.documentElement.dir = fa ? 'rtl' : 'ltr';
+        document.title = fa ? '🎮 پرامپت‌ساز بازی‌های تلگرامی | MICRO ARCADE Prompt Studio' : '🎮 Telegram Game Prompt Studio | MICRO ARCADE';
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (I18N[state.lang][key]) el.textContent = I18N[state.lang][key];
+        });
+        document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-ph');
+          if (I18N[state.lang][key]) el.setAttribute('placeholder', I18N[state.lang][key]);
+        });
+        $('langBtn').textContent = t('langBtn');
+        renderAllChips();
+        updatePrompt();
+      }
+
+      function copyPrompt() {
+        const text = promptOut.textContent || '';
+        const done = () => toast(t('copied'));
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+        function fallbackCopy() {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            if (ok) done();
+            else toast(t('copyFail'));
+          } catch {
+            toast(t('copyFail'));
+          }
+        }
+      }
+
+      function downloadPrompt() {
+        const blob = new Blob([promptOut.textContent || ''], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'game-prompt.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function setValue(id, value) {
+        const el = $(id);
+        if (el) el.value = value;
+      }
+
+      function fillSample() {
+        if (state.lang === 'fa') {
+          setValue('gameName', 'نانوایی گربهٔ ماه');
+          setValue('gameIdea', 'یک گربهٔ نانوا روی ماه کلوچه می‌پزد؛ بازیکن با زدن به‌موقع کلوچه‌ها را از فر درمی‌آورد، ستاره‌های در حال سقوط را می‌گیرد و مراقب شهاب‌سنگ‌های شیطون است.');
+          setValue('palette', 'صورتی پاستلی، یاسی، آبی آسمانی و کرم با درخشش نرم');
+          setValue('goal', 'هر کلوچهٔ سالم ۱۰ امتیاز و کلوچهٔ طلایی ۵۰ امتیاز؛ هر ۲۰ ثانیه سرعت کمی بیشتر می‌شود');
+          setValue('winlose', 'سه جان؛ سه بار سوختن کلوچه بازی را تمام می‌کند');
+          setValue('difficulty', 'شروع آرام و افزایش تدریجی سرعت و تعداد شهاب‌سنگ‌ها');
+          setValue('characters', 'گربهٔ نانوا، کلوچه‌های ستاره‌ای، شهاب‌سنگ‌های شیطون، سپر شکلاتی');
+          setValue('wants', 'افکت ستاره و ذرات هنگام شکستن رکورد\nموسیقی آرام و رؤیایی\nدکمهٔ اشتراک امتیاز در تلگرام');
+          setValue('avoids', 'بدون تصویر یا فایل صوتی خارجی\nبدون پاپ‌آپ تبلیغاتی\nبدون منوی شلوغ');
+          setValue('extras', 'یک صفحهٔ شروع خوشگل با انیمیشن آرام ابرها و ستاره‌ها');
+          state.genre = 'cooking';
+          state.moods = new Set(['dreamcore', 'cozy', 'pastel']);
+          state.controls = new Set(['tap', 'keyboard']);
+        } else {
+          setValue('gameName', 'Moon Cat Bakery');
+          setValue('gameIdea', 'A baker cat on the moon bakes star cookies; tap at the right moment to pull them out of the oven, catch falling stars and dodge cheeky meteors.');
+          setValue('palette', 'pastel pink, lilac, sky blue and cream with a soft glow');
+          setValue('goal', '10 points per perfect cookie, 50 for a golden one; speed ramps up every 20 seconds');
+          setValue('winlose', 'three lives; burning three cookies ends the run');
+          setValue('difficulty', 'calm start, gradually faster with more meteors');
+          setValue('characters', 'baker cat, star cookies, cheeky meteors, chocolate shield');
+          setValue('wants', 'sparkle particles when beating a high score\ncalm dreamy music\nshare-score button in Telegram');
+          setValue('avoids', 'no external image or audio files\nno ad popups\nno cluttered menus');
+          setValue('extras', 'a pretty start screen with slow drifting clouds and stars');
+          state.genre = 'cooking';
+          state.moods = new Set(['dreamcore', 'cozy', 'pastel']);
+          state.controls = new Set(['tap', 'keyboard']);
+        }
+        setValue('view', 'responsive');
+        setValue('duration', 'short');
+        ['bilingual', 'telegram', 'sound', 'localBest', 'leaderboard', 'share'].forEach((id) => { $(id).checked = true; });
+        renderAllChips();
+        updatePrompt();
+      }
+
+      function resetForm() {
+        form.reset();
+        ['gameName', 'gameIdea', 'palette', 'goal', 'winlose', 'difficulty', 'characters', 'wants', 'avoids', 'extras'].forEach((id) => setValue(id, ''));
+        state.genre = '';
+        state.moods = new Set();
+        state.controls = new Set();
+        ['bilingual', 'telegram', 'sound', 'localBest', 'leaderboard', 'share'].forEach((id) => { $(id).checked = true; });
+        renderAllChips();
+        updatePrompt();
+        toast(t('resetDone'));
+      }
+
+      // Events
+      form.addEventListener('input', updatePrompt);
+      form.addEventListener('change', updatePrompt);
+      $('copyBtn').addEventListener('click', copyPrompt);
+      $('downloadBtn').addEventListener('click', downloadPrompt);
+      $('langBtn').addEventListener('click', () => {
+        state.lang = state.lang === 'fa' ? 'en' : 'fa';
+        applyLang();
+      });
+      $('randomBtn').addEventListener('click', () => {
+        fillSample();
+        toast(t('randomDone'));
+        if (window.innerWidth < 980) $('previewCol').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      $('resetBtn').addEventListener('click', resetForm);
+      $('generateBtn').addEventListener('click', () => {
+        updatePrompt();
+        toast(t('generated'));
+        $('previewCol').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // Boot
+      renderAllChips();
+      applyLang();
+    })();
+  </script>
+</body>
+</html>

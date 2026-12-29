@@ -61,3 +61,5 @@ npm run build:all          # vite build + scripts/build-dashboard-worker.mjs
 ```
 
 `scripts/build-dashboard-worker.mjs` bundles `worker/index.ts` with esbuild, embeds every file from `dist/` and writes `dashboard/worker.js`. Do not edit `dashboard/worker.js` by hand.
+
+The zero-build prompt generator lives at [`../public/prompt-generator/index.html`](../public/prompt-generator/index.html) and is copied into `dist/` by Vite, so it is served at `/prompt-generator/` by the Worker as well.

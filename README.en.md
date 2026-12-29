@@ -59,6 +59,14 @@ Every day, everyone plays the same version of each game, so your score competes 
 
 ---
 
+## 🎨 Game Prompt Studio
+
+Want to build your own game? The [prompt generator](public/prompt-generator/index.html) asks about your idea, genre, theme, controls, must-haves and must-not-haves, then writes a complete, professional prompt. Hand that prompt to any AI and it will build your game as **one single `worker.js`** for Cloudflare Workers — no extra files, no `npm`, no build step.
+
+Once the Worker is deployed, the same page is live at `https://<your-worker-url>/prompt-generator/`.
+
+---
+
 ## 🚀 Full setup: from zero to a Telegram bot
 
 You can do everything with just a mouse in the Cloudflare dashboard — no terminal and no Node install.
@@ -171,6 +179,8 @@ Paste the `database_id` printed by `d1 create` into `wrangler.jsonc`. After depl
 - [Persian README](README.md)
 
 - [dashboard/worker.js](dashboard/worker.js) — single-file upload edition
+
+- [Game Prompt Studio](public/prompt-generator/index.html) — also live at `https://<your-worker-url>/prompt-generator/` after deploy
 
 ---
 
