@@ -127,7 +127,7 @@ https://<your-worker>.workers.dev/api/telegram/setup
 
 **مقادیر پیش‌فرض (اختیاری):** می‌توانی در `Variables and Secrets` مقدارهای `FORCE_JOIN_ENABLED`، `FORCE_JOIN_CHANNEL` و `FORCE_JOIN_URL` را هم بگذاری؛ تنظیمات پنل ادمین روی این مقادیر اولویت دارد.
 
-> بعد از آپدیت Worker، یک بار آدرس `/api/telegram/setup` را باز کن تا وبهوک با دکمه‌های اینلاین (`callback_query`) دوباره ثبت شود.
+> بعد از آپدیت Worker، یک بار آدرس `/api/telegram/setup` را باز کن تا وبهوک با دکمه‌های اینلاین (`callback_query`) دوباره ثبت شود. از این نسخه به بعد با ارسال `/start` یا هر پیام ادمین، وبهوک خودکار هم به‌روز می‌شود.
 
 راهنمای کامل با جزئیات، عیب‌یابی و همهٔ دکمه‌های Cloudflare: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)**
 

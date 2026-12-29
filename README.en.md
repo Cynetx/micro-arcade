@@ -121,7 +121,7 @@ The panel shows the forced-join status, channel, join link and D1 connection, wi
 
 **Optional defaults:** you can also set `FORCE_JOIN_ENABLED`, `FORCE_JOIN_CHANNEL` and `FORCE_JOIN_URL` as Variables/Secrets; admin panel settings override these defaults.
 
-> After updating the Worker, open `/api/telegram/setup` once so the webhook is re-registered with inline-button callbacks (`callback_query`).
+> After updating the Worker, open `/api/telegram/setup` once so the webhook is re-registered with inline-button callbacks (`callback_query`). From this version on, sending `/start` or any admin message also refreshes the webhook automatically.
 
 Full guide with details, troubleshooting and every Cloudflare button: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)** (Persian).
 

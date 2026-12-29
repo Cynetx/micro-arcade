@@ -440,6 +440,18 @@ async function handleTelegramSetup(env: Env, url: URL): Promise<Response> {
   });
 }
 
+/** Refresh webhook registration so inline-button callbacks (callback_query) are always delivered. */
+async function ensureTelegramWebhook(token: string, origin: string): Promise<boolean> {
+  if (!origin.startsWith('https://')) return false;
+  const secret = await webhookSecret(token);
+  const res = await telegramApi(token, 'setWebhook', {
+    url: `${origin}/api/telegram/webhook`,
+    secret_token: secret,
+    allowed_updates: ['message', 'callback_query'],
+  });
+  return res.ok;
+}
+
 interface TelegramUser {
   id?: number;
   first_name?: string;
@@ -899,6 +911,12 @@ async function handleTelegramWebhook(request: Request, env: Env, url: URL): Prom
   const cmd = (text.split(/\s+/)[0] || '').toLowerCase().replace(/@[a-z0-9_]+$/i, '');
   const adminIds = parseAdminIds(env);
   const isAdminUser = userId > 0 && adminIds.has(userId);
+
+  // Self-heal old webhooks: if this Worker was deployed before inline buttons existed,
+  // callback_query may be missing from allowed_updates. Refresh it on /start or admin messages.
+  if (cmd === '/start' || isAdminUser) {
+    await ensureTelegramWebhook(token, url.origin);
+  }
 
   // Admin button flows: after pressing "Set channel" / "Set join link" in the panel,
   // the admin's next text message is treated as the value for that action.
