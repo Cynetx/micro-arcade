@@ -1,6 +1,6 @@
 # `dashboard/worker.js` — the zero-CLI edition (bot + game in one file)
 
-One self-contained Cloudflare Worker file (≈ 0.8 MB) that contains **everything**:
+One self-contained Cloudflare Worker file (≈ 0.65 MB) that contains **everything**:
 
 - the Telegram bot webhook (`/api/telegram/webhook`) and setup helper (`/api/telegram/setup`),
 - the full API (`/api/health`, `/api/daily`, `/api/run/start`, `/api/score`, `/api/leaderboard`),

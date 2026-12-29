@@ -69,6 +69,7 @@ const manifest = {};
 let totalRaw = 0;
 let textBytes = 0;
 let binaryBytes = 0;
+let packedBytes = 0;
 for (const { full, rel } of walk(DIST)) {
   if (SKIP_ROOT.has(rel)) continue;
   const ext = path.extname(rel).toLowerCase();
@@ -78,9 +79,20 @@ for (const { full, rel } of walk(DIST)) {
   const isText = TEXT_EXT.has(ext);
   if (isText) {
     textBytes += buf.length;
-    manifest['/' + rel] = [mime, 0, buf.toString('utf8')];
+    // Large text assets are gzip+base64 packed inside the Worker so the generated
+    // single-file worker stays compact, keeps a normal line structure and avoids
+    // raw HTML/JS newlines inside a giant template literal (Cloudflare Quick Edit friendly).
+    if (buf.length >= 2048) {
+      const packed = zlib.gzipSync(buf, { level: 9 }).toString('base64');
+      packedBytes += packed.length;
+      manifest['/' + rel] = [mime, 2, packed];
+    } else {
+      packedBytes += buf.length;
+      manifest['/' + rel] = [mime, 0, buf.toString('utf8')];
+    }
   } else {
     binaryBytes += buf.length;
+    packedBytes += Math.ceil(buf.length / 3) * 4;
     manifest['/' + rel] = [mime, 1, buf.toString('base64')];
   }
 }
@@ -90,21 +102,28 @@ import baseWorker from ${JSON.stringify(WORKER_ENTRY)};
 
 const ASSET_MANIFEST = ${JSON.stringify(manifest)};
 
-const decodedBinaries = new Map();
+const decodedAssets = new Map();
 
-function assetBody(pathname, entry) {
-  if (!entry[1]) return entry[2];
-  let bytes = decodedBinaries.get(pathname);
-  if (!bytes) {
-    const bin = atob(entry[2]);
-    bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    decodedBinaries.set(pathname, bytes);
+async function assetBody(pathname, entry) {
+  const kind = entry[1];
+  if (kind === 0) return entry[2];
+  let cached = decodedAssets.get(pathname);
+  if (cached) return cached;
+  const bin = atob(entry[2]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  if (kind === 1) {
+    decodedAssets.set(pathname, bytes);
+    return bytes;
   }
-  return bytes;
+  // kind 2: gzip-compressed UTF-8 text, decoded lazily and cached per isolate.
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const text = await new Response(stream).text();
+  decodedAssets.set(pathname, text);
+  return text;
 }
 
-function serveAsset(pathname, method) {
+async function serveAsset(pathname, method) {
   let key = pathname;
   if (key.endsWith("/")) key += "index.html";
   let entry = ASSET_MANIFEST[key];
@@ -130,7 +149,7 @@ function serveAsset(pathname, method) {
     "X-Content-Type-Options": "nosniff",
   };
   if (key.endsWith(".html")) headers["Referrer-Policy"] = "no-referrer";
-  return new Response(method === "HEAD" ? null : assetBody(key, entry), { status: 200, headers });
+  return new Response(method === "HEAD" ? null : await assetBody(key, entry), { status: 200, headers });
 }
 
 export default {
@@ -151,7 +170,7 @@ export default {
     } catch {
       pathname = url.pathname;
     }
-    return serveAsset(pathname, request.method);
+    return await serveAsset(pathname, request.method);
   },
 };
 `;
@@ -183,7 +202,7 @@ fs.writeFileSync(OUT_FILE, output);
 const gzipSize = zlib.gzipSync(output).length;
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 console.log('MICRO ARCADE — dashboard worker built');
-console.log(`  assets embedded : ${Object.keys(manifest).length} files (${kb(textBytes)} text + ${kb(binaryBytes)} binary = ${kb(totalRaw)})`);
+console.log(`  assets embedded : ${Object.keys(manifest).length} files (${kb(textBytes)} text + ${kb(binaryBytes)} binary = ${kb(totalRaw)}; packed to ${kb(packedBytes)})`);
 console.log(`  output          : ${path.relative(ROOT, OUT_FILE)}`);
 console.log(`  size            : ${kb(output.length)} raw · ${kb(gzipSize)} gzip`);
 console.log('  upload it in Cloudflare dashboard → Worker → Edit code, then Deploy.');
