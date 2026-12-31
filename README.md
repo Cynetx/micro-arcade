@@ -1,101 +1,182 @@
 <div align="center">
 
-# 🎮 MICRO ARCADE
+<img src="docs/readme-banner.svg" alt="MICRO ARCADE — ۵ بازی جمع‌وجور، ۰ سرور، ۱ ورکر" width="100%" />
 
-**۵ بازی جمع‌وجور. ۰ سرور. ۱ ورکر.**
+<br />
 
-یک بازی مینی‌اپ داخل ربات تلگرام با پنج بازی؛ هم ربات و هم بازی روی یک Cloudflare Worker اجرا می‌شوند، بدون سرور و بدون اینکه توکن ربات به مرورگر برود.
+<h3>۵ بازیِ تک‌انگشتی که داخل تلگرام زندگی می‌کنند — بدون سرور، بدون VPS، بدون دردسر.</h3>
 
-[![Telegram Mini App](https://img.shields.io/badge/Telegram-Mini%20App-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots/webapps)
-[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
-[![Cloudflare D1](https://img.shields.io/badge/Cloudflare-D1-F38020?style=for-the-badge&logo=sqlite&logoColor=white)](https://developers.cloudflare.com/d1/)
-[![MIT License](https://img.shields.io/badge/License-MIT-2E7D32?style=for-the-badge)](LICENSE)
-[![Bilingual UI](https://img.shields.io/badge/UI-English%20%7C%20Persian-F2B33D?style=for-the-badge)](#)
+<p>
+  ربات تلگرام و هر پنج بازی، هر دو روی <b>یک Cloudflare Worker</b> اجرا می‌شوند؛<br />
+  نه سروری برای بیدار نگه‌داشتن داری، نه توکن رباتت هرگز پایش به مرورگر باز می‌شود.
+</p>
 
-**🇮🇷 فارسی · [🇬🇧 English](README.en.md)**
+<p>
+  <a href="https://core.telegram.org/bots/webapps"><img src="https://img.shields.io/badge/Telegram-Mini%20App-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Mini App" /></a>
+  <a href="https://workers.cloudflare.com/"><img src="https://img.shields.io/badge/Cloudflare-1%20Worker-F38020?style=for-the-badge&logo=cloudflare&logoColor=white" alt="Cloudflare Workers" /></a>
+  <a href="https://developers.cloudflare.com/d1/"><img src="https://img.shields.io/badge/Cloudflare-D1%20SQLite-171512?style=for-the-badge&logo=sqlite&logoColor=F4C95D" alt="Cloudflare D1" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2F7D62?style=for-the-badge" alt="MIT License" /></a>
+  <a href="README.en.md"><img src="https://img.shields.io/badge/UI-FA%20%7C%20EN-E95736?style=for-the-badge" alt="Bilingual UI" /></a>
+</p>
+
+<p>
+  <b>🇮🇷 فارسی</b> · <a href="README.en.md">🇬🇧 English</a>
+</p>
+
+<p>
+  <a href="#games">🕹️ بازی‌ها</a> ·
+  <a href="#deploy">🚀 نصب بدون ترمینال</a> ·
+  <a href="#admin">🛠 پنل ادمین</a> ·
+  <a href="#prompt-studio">🎨 پرامپت‌ساز</a> ·
+  <a href="#architecture">🧠 معماری</a>
+</p>
+
+<br />
+
+<img src="docs/screenshots/hub-persian.png" alt="صفحهٔ اصلی میکرو آرکید به زبان فارسی" width="100%" />
+
+</div>
+
+<br />
+
+<div dir="rtl">
+
+## ✨ چرا میکرو آرکید؟
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>🎮 پنج بازی، پنج سبکِ کاملاً متفاوت</b><br />
+      تایمینگ، فیزیک، ریتم، رفلکس و دقت — همه طراحی‌شده برای بازیِ یک‌دستی در مترو، صف نانوایی یا وسط جلسه‌های کسل‌کننده.
+    </td>
+    <td width="50%" valign="top">
+      <b>🤖 ربات و بازی توی یک فایل</b><br />
+      یک Worker هم مینی‌اپ را سرو می‌کند و هم ربات تلگرام را (<code>/start</code>، <code>/play</code>، <code>/help</code>) با دکمهٔ آمادهٔ <code>Play</code> می‌چرخاند.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>🏆 جدول امتیازِ واقعی و ضدتقلب</b><br />
+      هر دور بازی با توکن یک‌بارمصرف <code>HMAC-SHA256</code> امضا می‌شود و امتیازها در <code>Cloudflare D1</code> (روزانه + همه زمان‌ها) ثبت می‌شوند.
+    </td>
+    <td width="50%" valign="top">
+      <b>⚡ کل پروژه فقط ~۰٫۷ مگابایت</b><br />
+      صفر فایل عکس و صوتی! گرافیک زنده روی <code>Canvas 2D</code> و <code>SVG</code> کشیده می‌شود و موسیقی و افکت‌ها همان لحظه با <code>WebAudio</code> نواخته می‌شوند.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>🛠 پنل ادمین دکمه‌ای + عضویت اجباری</b><br />
+      بدون نوشتن حتی یک دستور متنی، از داخل خود ربات عضویت اجباری کانال را روشن/خاموش کن؛ هم داخل چت ربات و هم داخل مینی‌اپ عمل می‌کند.
+    </td>
+    <td width="50%" valign="top">
+      <b>🌍 دوزبانه + قابل اجرا در مرورگر</b><br />
+      رابط فارسیِ راست‌به‌چپِ تمیز و انگلیسیِ روان. بیرون از تلگرام هم لینک را باز کنی، هر پنج بازی بی‌دردسر اجرا می‌شوند.
+    </td>
+  </tr>
+</table>
+
+---
+
+<a id="games"></a>
+
+## 🕹️ پنج بازی، پنج حال‌وهوا
+
+> [!NOTE]
+> **چالش روزانهٔ عادلانه:** هر روز نیمه‌شب `UTC` سیدِ تازه‌ای برای هر ۵ بازی ساخته می‌شود — یعنی امروز تو دقیقاً همان منقل، همان شهر و همان غاری را بازی می‌کنی که بقیهٔ دنیا بازی می‌کنند.
+
+| # | بازی | سبک | کنترل | داستان از چه قراره؟ |
+| :-: | :--- | :---: | :---: | :--- |
+| **۰۱** | **کباب‌چی** `Kabob Rush` | تایمینگ | لمس · `1 2 3` · `Space` | سه سیخ و یک منقلِ بی‌رحم! درست وسط ناحیهٔ سبز برگردان؛ هر دو طرف طلایی = **بوسهٔ سرآشپز** (بسوزانی قلب می‌پرد) |
+| **۰۲** | **گردباد کوچک** `Tiny Tornado` | فیزیک و رشد | کشیدن · `WASD` / جهت | با یک برگ شروع کن، مؤدبانه بچرخ و هر چیزی کوچک‌تر از خودت است ببلع؛ قبل از ۵۰ ثانیه **چرخ‌فلک** را هم قورت بده! |
+| **۰۳** | **سوموی جیبی** `Pocket Sumo` | ریتم و رفلکس | لمس · `Space` / `Enter` | حلقهٔ طلایی روی ضرب بسته می‌شود — لحظهٔ طلایی بزن تا با هُل قدرتیِ **دوکوی** حریف را از تشک بیندازی بیرون |
+| **۰۴** | **خفاش پژواک** `Echo Bat` | رفلکس و حافظه | نگه‌داشتن · `Space` / لمس | غار مطلقاً تاریک است؛ جیغ بزن! هر بال‌زدن یک موج سونار می‌فرستد که دیوارها و کرم‌های شب‌تاب را لحظه‌ای روشن می‌کند |
+| **۰۵** | **آرایشگاه پشمی** `Woolly Barber` | دقت و آرامش | کشیدن · `Space` / `Enter` | گوسفند آمده اصلاح کند، شاهکار تحویلش بده! پشم‌های بیرون خط‌چین را بچین و زودتر `DONE` را بزن تا پاداش زمان بگیری |
 
 </div>
 
 <div align="center">
-  <img src="docs/screenshots/hub-persian.png" alt="صفحهٔ اصلی میکرو آرکید به زبان فارسی" width="100%" />
+  <img src="docs/screenshots/game-kabob.png" width="19%" alt="کباب‌چی — Kabob Rush" />
+  <img src="docs/screenshots/game-tornado.png" width="19%" alt="گردباد کوچک — Tiny Tornado" />
+  <img src="docs/screenshots/game-sumo.png" width="19%" alt="سوموی جیبی — Pocket Sumo" />
+  <img src="docs/screenshots/game-echo.png" width="19%" alt="خفاش پژواک — Echo Bat" />
+  <img src="docs/screenshots/game-woolly-trim.png" width="19%" alt="آرایشگاه پشمی — Woolly Barber" />
 </div>
 
 <div dir="rtl">
 
-## ✨ میکرو آرکید چیست؟
-
-میکرو آرکید یک **بازی مینی‌اپ داخل ربات تلگرام** است: پنج بازی مختلف که داخل ربات باز می‌شوند. ربات و بازی هر دو روی یک Cloudflare Worker اجرا می‌شوند؛ نه سرور جدا لازم است، نه توکن ربات به مرورگر می‌رود.
-
-🎮 **پنج بازی، پنج سبک:** تایمینگ، فیزیک، ریتم، رفلکس و دقت؛ همه با یک انگشت.
-
-🤖 **ربات و بازی با هم روی یک Worker:** ربات به `/start`، `/play` و `/help` در چت خصوصی جواب می‌دهد و دکمهٔ `Play` را می‌فرستد تا بازی باز شود.
-
-🏆 **جدول امتیاز:** امتیازها در `D1` ذخیره می‌شوند و جدول روزانه و کلی در تلگرام نمایش داده می‌شود.
-
-⚡ **حجم کم:** کل بازی حدود ۰٫۷ مگابایت است و عکس یا فایل صوتی جدا ندارد؛ گرافیک با `Canvas` و `SVG` کشیده می‌شود و صداها همان لحظه با `WebAudio` ساخته می‌شوند.
-
-🌍 **دو زبانه:** رابط فارسی راست‌به‌چپ و رابط انگلیسی.
-
-🕹️ **در مرورگر هم باز می‌شود:** اگر لینک بازی را بیرون تلگرام باز کنی، پنج بازی بدون ربات هم کار می‌کنند.
+<details>
+  <summary><b>📱 نمای موبایل و جدول امتیازها را هم ببین (کلیک کن)</b></summary>
+  <br />
+  <div align="center">
+    <img src="docs/screenshots/mobile-sumo.png" width="23%" alt="سوموی جیبی در موبایل" />
+    <img src="docs/screenshots/mobile-echo.png" width="23%" alt="خفاش پژواک در موبایل" />
+    <img src="docs/screenshots/mobile-woolly.png" width="23%" alt="آرایشگاه پشمی در موبایل" />
+    <img src="docs/screenshots/mobile-result.png" width="23%" alt="جدول امتیاز آنلاین در موبایل" />
+  </div>
+</details>
 
 ---
 
-## 🕹️ پنج بازی
-
-| # | بازی | سبک | کنترل | توضیح |
-|---|---|---|---|---|
-| ۰۱ | **کباب‌چی** (Kabob Rush) | تایمینگ | لمس · `1 2 3` · `Space` | هر سیخ را دقیقاً در ناحیهٔ سبز برگردان؛ هر دو طرف کامل = پاداش آشپز |
-| ۰۲ | **گردباد کوچک** (Tiny Tornado) | فیزیک و رشد | کشیدن · `WASD` یا کلیدهای جهت | از یک برگ شروع کن و کل شهر بازی را ببلع؛ چرخ‌فلک را هم قبل از پایان وقت بخور |
-| ۰۳ | **سوموی جیبی** (Pocket Sumo) | ریتم و رفلکس | لمس · `Space` / `Enter` | روی ضرب بزن و با «دوکوی» حریف را از حلقه بیرون بینداز |
-| ۰۴ | **خفاش پژواک** (Echo Bat) | رفلکس و حافظه | نگه‌داشتن · `Space` یا لمس | غار تاریک است؛ هر بار که صدا می‌دهی، دیوارها و کرم‌های شب‌تاب برای یک لحظه پیدا می‌شوند |
-| ۰۵ | **آرایشگاه پشمی** (Woolly Barber) | دقت و آرامش | کشیدن موس · `Space` / `Enter` | پشم‌های بیرون خط را بچین و زودتر از بقیه `DONE` را بزن |
-
-<p align="center">
-  <img src="docs/screenshots/game-kabob.png" width="24%" alt="کباب‌چی" />
-  <img src="docs/screenshots/game-tornado.png" width="24%" alt="گردباد کوچک" />
-  <img src="docs/screenshots/game-sumo.png" width="24%" alt="سوموی جیبی" />
-  <img src="docs/screenshots/game-woolly-trim.png" width="24%" alt="آرایشگاه پشمی" />
-</p>
-
-بازی‌های هر روز برای همه یکسان شروع می‌شوند؛ یعنی رکورد امروز تو با رکورد بقیه در همان روز مقایسه می‌شود.
-
----
+<a id="prompt-studio"></a>
 
 ## 🎨 پرامپت‌ساز بازی (Dream Prompt Studio)
 
-می‌خواهی بازی خودت را بسازی؟ صفحهٔ [پرامپت‌ساز](public/prompt-generator/index.html) اطلاعات بازی‌ات را می‌گیرد — ایده، ژانر، تم، کنترل‌ها، چیزهایی که می‌خواهی یا نمی‌خواهی — و یک پرامپت کامل و حرفه‌ای می‌سازد. همان پرامپت را به هر هوش مصنوعی بده تا بازی‌ات را به‌صورت **یک فایل `worker.js`** مناسب Cloudflare Workers بسازد؛ بدون فایل اضافه، بدون `npm` و بدون بیلد.
-
-بعد از دیپلوی Worker، همین صفحه روی آدرس `https://<آدرس-ورکر>/prompt-generator/` هم باز می‌شود.
+> [!TIP]
+> **می‌خواهی بازیِ اختصاصیِ خودت را بسازی؟**
+> صفحهٔ [پرامپت‌ساز رؤیایی](public/prompt-generator/index.html) ایده، ژانر، حال‌وهوا، کنترل‌ها و خط‌قرمزهای تو را می‌گیرد و یک پرامپت مهندسی‌شده و آماده تحویلت می‌دهد. آن را به هر هوش مصنوعی بده تا بازی‌ات را در قالب **فقط یک فایل `worker.js`** برای Cloudflare Workers بسازد — بدون `npm`، بدون بیلد، بدون فایل اضافه!
+>
+> بعد از دیپلوی Worker، همین استودیو روی آدرس `https://<آدرس-ورکر>/prompt-generator/` هم در دسترس است.
 
 ---
 
-## 🚀 راه‌اندازی کامل: از صفر تا ربات تلگرام
+<a id="deploy"></a>
 
-همهٔ کارها را می‌شود فقط با موس در داشبورد Cloudflare انجام داد؛ نه ترمینال لازم است، نه نصب Node.
+## 🚀 راه‌اندازی در ۳ دقیقه (فقط با موس!)
 
-**فایل موردنیاز:** فقط همین یک فایل را دانلود کن: [`dashboard/worker.js`](https://github.com/Cynetx/micro-arcade/blob/main/dashboard/worker.js) — [⬇️ دانلود مستقیم](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js). این فایل هم ربات را دارد، هم کل بازی را. فایل‌های zip یا `worker/index.ts` برای آپلود در داشبورد مناسب نیستند؛ `worker/index.ts` فقط سورس برای Wrangler است و کد آمادهٔ Cloudflare Worker همان `dashboard/worker.js` است.
+نه به ترمینال نیاز داری، نه به نصب Node و نه به سرور. کل پروژه در **یک فایل آماده** جمع شده است:
 
-**گام ۱ — ساخت Worker:** در داشبورد Cloudflare به مسیر `Workers & Pages → Create → Create Worker` برو، نام `micro-arcade` را بگذار و `Deploy` را بزن.
+</div>
 
-**گام ۲ — گذاشتن فایل در Cloudflare:** وارد `Edit code` شو؛ در `Explorer` فایل پیش‌فرض `worker.js` را حذف کن. حالا یکی از این دو راه را برو:
+<div align="center">
 
-**راه اول — آپلود فایل:** روی `Upload` بزن و همان فایل `dashboard/worker.js` را که دانلود کردی انتخاب کن. مطمئن شو اسمش `worker.js` است.
+[![دانلود مستقیم dashboard/worker.js](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF_%D9%85%D8%B3%D8%AA%D9%82%DB%8C%D9%85-dashboard%2Fworker.js-F38020?style=for-the-badge)](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js)
+[![مشاهده کد در گیت‌هاب](https://img.shields.io/badge/%F0%9F%93%84_%D9%85%D8%B4%D8%A7%D9%87%D8%AF%D9%87_%D9%81%D8%A7%DB%8C%D9%84-GitHub-171512?style=for-the-badge)](https://github.com/Cynetx/micro-arcade/blob/main/dashboard/worker.js)
 
-**راه دوم — کپی کد:** لینک [دانلود مستقیم](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js) را باز کن، همهٔ کد را انتخاب و کپی کن و داخل ادیتور `worker.js` در Cloudflare بچسبان.
+</div>
 
-در هر دو حالت در آخر `Deploy` را بزن.
+<div dir="rtl">
 
-**گام ۳ — ساخت دیتابیس D1:** از مسیر `Storage & Databases → D1 SQL Database` یک دیتابیس با نام `micro-arcade-db` بساز. جدول‌ها در اولین استفاده خودکار ساخته می‌شوند.
+> [!IMPORTANT]
+> فقط همین فایل [`dashboard/worker.js`](https://github.com/Cynetx/micro-arcade/blob/main/dashboard/worker.js) را در داشبورد Cloudflare بگذار (هم ربات را دارد، هم کل ۵ بازی را). فایل‌های zip یا `worker/index.ts` برای آپلود دستی در داشبورد مناسب نیستند؛ `worker/index.ts` فقط سورسِ Wrangler است.
 
-**گام ۴ — اتصال D1 به Worker:** در Worker به مسیر `Settings → Bindings → Add → D1 database` برو؛ نام متغیر را `DB` و دیتابیس را `micro-arcade-db` انتخاب کن و `Save/Deploy` را بزن.
+### فاز ۱ — بالا آوردن بازی روی Cloudflare
 
-**گام ۵ — رمز امضا:** در `Settings → Variables and Secrets` یک Secret با نام `ARCADE_SECRET` بساز (توصیه می‌شود). بعد از این گام، نشانگر وضعیت بالای بازی سبز می‌شود و `D1 LIVE` را نشان می‌دهد.
+**گام ۱ · ساخت Worker:** در داشبورد Cloudflare به مسیر `Workers & Pages → Create → Create Worker` برو، نامش را مثلاً `micro-arcade` بگذار و `Deploy` را بزن.
 
-**گام ۶ — ساخت ربات تلگرام:** در [@BotFather](https://t.me/BotFather) دستور `/newbot` را بزن و توکن ربات را کپی کن؛ چیزی شبیه `123456789:AAH...` است.
+**گام ۲ · جایگزینی کد:** وارد `Edit code` شو و در پنل `Explorer` فایل پیش‌فرض `worker.js` را حذف کن. حالا یکی از این دو راه را برو و در پایان `Deploy` را بزن:
 
-**گام ۷ — دادن توکن ربات به Worker:** در Worker به مسیر `Settings → Variables and Secrets → Add → Secret` برو؛ نام را `TELEGRAM_BOT_TOKEN` و مقدار را توکن بگذار و `Save/Deploy` را بزن.
+**راه اول (آپلود):** روی `Upload` بزن و فایل دانلودشدهٔ `dashboard/worker.js` را انتخاب کن (مطمئن شو اسمش `worker.js` است).
 
-**گام ۸ — فعال‌سازی ربات:** این آدرس را یک بار باز کن:
+**راه دوم (کپی/پیست):** لینک [دانلود مستقیم](https://raw.githubusercontent.com/Cynetx/micro-arcade/main/dashboard/worker.js) را باز کن، همه را کپی کن و داخل ادیتور `worker.js` در Cloudflare بچسبان.
+
+### فاز ۲ — فعال‌سازی جدول امتیاز (D1) و امنیت
+
+**گام ۳ · ساخت دیتابیس:** از مسیر `Storage & Databases → D1 SQL Database` یک دیتابیس با نام `micro-arcade-db` بساز. جدول‌ها در اولین اجرا خودکار ساخته می‌شوند.
+
+**گام ۴ · اتصال به Worker:** در Worker به مسیر `Settings → Bindings → Add → D1 database` برو، نام متغیر را دقیقاً `DB` و دیتابیس را `micro-arcade-db` انتخاب کن و `Save/Deploy` را بزن.
+
+**گام ۵ · رمز امضای امتیاز:** در `Settings → Variables and Secrets` یک Secret با نام `ARCADE_SECRET` و یک عبارت دلخواه بساز (توصیه می‌شود). بعد از این گام، نشانگر بالای بازی سبز می‌شود و `D1 فعال` را نشان می‌دهد.
+
+### فاز ۳ — وصل کردن ربات تلگرام
+
+**گام ۶ · ساخت ربات:** در [@BotFather](https://t.me/BotFather) دستور `/newbot` را بزن و توکن ربات را کپی کن (شبیه `123456789:AAH...`).
+
+**گام ۷ · ثبت توکن در Worker:** در `Settings → Variables and Secrets → Add → Secret` یک Secret با نام `TELEGRAM_BOT_TOKEN` بساز، توکن را داخلش بگذار و `Save/Deploy` را بزن.
+
+**گام ۸ · یک کلیک برای فعال‌سازی:** این آدرس را یک بار در مرورگر باز کن:
+
+</div>
 
 <div dir="ltr" align="left">
 
@@ -105,64 +186,95 @@ https://<your-worker>.workers.dev/api/telegram/setup
 
 </div>
 
-این Worker توکن را بررسی می‌کند و ربات را به بازی وصل می‌کند: آدرس دریافت پیام‌ها را روی مسیر `/api/telegram/webhook` ثبت می‌کند، دکمهٔ `Play` را می‌سازد و دستورهای `/play` و `/help` را اضافه می‌کند.
+<div dir="rtl">
 
-**گام ۹ — شروع بازی در تلگرام:** در چت ربات `/start` یا `/play` بفرست، یا دکمهٔ `Play` را بزن؛ ربات به زبان تلگرامت جواب می‌دهد و بازی باز می‌شود.
+Worker خودش توکن را تست می‌کند، Webhook را روی `/api/telegram/webhook` می‌بندد، دکمهٔ `Play` را در منوی ربات می‌گذارد و دستورهای `/play` و `/help` را ثبت می‌کند.
 
-اگر بخواهی مینی‌اپ را دستی ثبت کنی، در BotFather دستور `/newapp` را بزن و آدرس Worker را بده.
+**گام ۹ · تمام! برو بازی کن:** در چت ربات `/start` یا `/play` بفرست یا دکمهٔ `Play` را بزن؛ ربات به زبان تلگرامت جواب می‌دهد و آرکید باز می‌شود. *(اگر بخواهی مینی‌اپ را دستی ثبت کنی، در BotFather دستور `/newapp` را بزن و آدرس Worker را بده.)*
 
-> توکن ربات فقط در Secretهای Worker می‌ماند و به مرورگر فرستاده نمی‌شود. اگر توکن را نگذاری، بازی در مرورگر کار می‌کند ولی ربات جواب نمی‌دهد. اگر بعداً ربات را عوض کردی، توکن جدید را بگذار و دوباره آدرس فعال‌سازی را باز کن.
+> [!NOTE]
+> توکن ربات هرگز به مرورگر ارسال نمی‌شود و امن در Secretهای Worker می‌ماند. بدون توکن هم ۵ بازی در مرورگر کار می‌کنند. هر وقت ربات را عوض کردی، توکن جدید را بگذار و دوباره آدرس `/api/telegram/setup` را باز کن.
 
-### 🛠 پنل ادمین و عضویت اجباری کانال
+📖 راهنمای کاملِ قدم‌به‌قدم به همراه عیب‌یابی و معرفی همهٔ دکمه‌های کلادفلر: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)**
 
-**۱) ثبت آیدی عددی ادمین‌ها:** آیدی عددی تلگرامت را پیدا کن (مثلاً از ربات `@userinfobot`). در Worker به مسیر `Settings → Variables and Secrets` برو، یک Secret یا Variable با نام `ADMIN_IDS` بساز و آیدی عددی را داخلش بگذار. برای چند ادمین، آیدی‌ها را با کاما جدا کن: `111111111,222222222`. مثل توکن ربات، این مقدار فقط در Worker می‌ماند.
+---
 
-**۲) باز کردن پنل ادمین:** در چت خصوصی ربات `/start` را بفرست؛ زیر پیام ربات یک دکمهٔ «🛠 پنل ادمین» می‌بینی که فقط برای ادمین‌ها نمایش داده می‌شود. روی آن بزن تا پنل باز شود.
+<a id="admin"></a>
 
-پنل ادمین وضعیت عضویت اجباری، کانال، لینک عضویت و اتصال D1 را نشان می‌دهد و این دکمه‌ها را دارد: «✅ فعال کردن عضویت اجباری» یا «⛔ غیرفعال کردن عضویت اجباری»، «📢 تنظیم کانال»، «🔗 تنظیم لینک عضویت»، «🔄 بروزرسانی» و «✖️ بستن».
+## 🛠 پنل ادمین و عضویت اجباری
 
-**۳) تنظیم کانال و لینک (فقط با دکمه):** روی «📢 تنظیم کانال» بزن و بعد یوزرنیم یا آیدی عددی کانال را بفرست؛ مثلاً `@mychannel` یا `-1001234567890`. برای کانال عمومی لینک عضویت خودکار ساخته می‌شود. برای کانال خصوصی روی «🔗 تنظیم لینک عضویت» بزن و لینک دعوت را بفرست؛ مثلاً `https://t.me/+invite`. وقتی خواستی عضویت اجباری را روشن یا خاموش کنی، دکمهٔ فعال/غیرفعال کردن را در پنل بزن. برای لغو وسط کار هم دکمهٔ «✖️ لغو» هست.
+**۱) معرفی ادمین‌ها:** آیدی عددی تلگرامت را بگیر (مثلاً از `@userinfobot`) و در `Settings → Variables and Secrets` یک Secret یا Variable با نام `ADMIN_IDS` بساز. برای چند ادمین، آیدی‌ها را با کاما جدا کن: `111111111,222222222`.
 
-**عضویت اجباری چطور کار می‌کند؟** وقتی فعال باشد، کاربری که عضو کانال نیست به‌جای جواب‌گرفتن از ربات پیام «اول عضو کانال شو» را با دکمهٔ «عضو شدم» می‌بیند. اگر بازی را از داخل تلگرام باز کند هم یک صفحهٔ «برای بازی اول عضو کانال شو» نمایش داده می‌شود تا وقتی عضو شود. ادمین‌ها از این قانون مستثنا هستند. برای بررسی عضویت، ربات باید ادمین کانال باشد. تنظیمات پنل در جدول `settings` دیتابیس `D1` ذخیره می‌شوند؛ بدون D1 تغییرات ذخیره نمی‌شوند.
+**۲) باز کردن پنل:** در چت خصوصی ربات `/start` بفرست؛ دکمهٔ **«🛠 پنل ادمین»** فقط زیر پیام ادمین‌ها ظاهر می‌شود.
 
-**مقادیر پیش‌فرض (اختیاری):** می‌توانی در `Variables and Secrets` مقدارهای `FORCE_JOIN_ENABLED`، `FORCE_JOIN_CHANNEL` و `FORCE_JOIN_URL` را هم بگذاری؛ تنظیمات پنل ادمین روی این مقادیر اولویت دارد.
+**۳) مدیریتِ تمام‌دکمه‌ای:** از داخل پنل می‌توانی وضعیت `D1` و عضویت اجباری را ببینی، با **«📢 تنظیم کانال»** یوزرنیم (`@mychannel`) یا آیدی عددی (`-1001234567890`) بدهی، برای کانال خصوصی با **«🔗 تنظیم لینک عضویت»** لینک دعوت (`https://t.me/+invite`) ثبت کنی و با یک کلیک عضویت اجباری را فعال یا غیرفعال کنی.
 
-> بعد از آپدیت Worker، یک بار آدرس `/api/telegram/setup` را باز کن تا وبهوک با دکمه‌های اینلاین (`callback_query`) دوباره ثبت شود. از این نسخه به بعد با ارسال `/start` یا هر پیام ادمین، وبهوک خودکار هم به‌روز می‌شود.
+**چطور کار می‌کند؟** وقتی فعال باشد، کاربر غیرعضو هم در چت ربات پیام قفل عضویت را می‌بیند و هم اگر مستقیم مینی‌اپ را باز کند صفحهٔ «برای بازی اول عضو کانال شو» جلویش باز می‌شود تا وقتی عضو شود. ادمین‌ها معاف‌اند. برای بررسی عضویت، **ربات باید ادمین کانال باشد** و **D1 به Worker وصل باشد** تا تنظیمات در جدول `settings` ذخیره شوند.
 
-راهنمای کامل با جزئیات، عیب‌یابی و همهٔ دکمه‌های Cloudflare: **[DEPLOY_DASHBOARD_FA.md](DEPLOY_DASHBOARD_FA.md)**
+> [!TIP]
+> بعد از آپدیت Worker، یک بار `/api/telegram/setup` را باز کن تا دکمه‌های اینلاین (`callback_query`) فعال شوند؛ از این نسخه به بعد با ارسال `/start` یا هر پیام ادمین، وبهوک به‌صورت خودکار هم تازه‌سازی می‌شود.
 
-### 💻 اجرا و دیپلوی با ترمینال (برای توسعه)
+### خلاصهٔ متغیرها و Secretهای Worker
 
-برای اجرا روی سیستم خودت به `Node.js 20+` و `npm` نیاز داری:
+| نام متغیر / Binding | نوع | ضروری؟ | توضیح |
+| :--- | :---: | :---: | :--- |
+| `DB` | D1 Binding | پیشنهادی | دیتابیس `micro-arcade-db` برای لیدربورد و ذخیرهٔ تنظیمات پنل ادمین |
+| `ARCADE_SECRET` | Secret | پیشنهادی | کلید امضای `HMAC-SHA256` برای توکن‌های یک‌بارمصرف بازی |
+| `TELEGRAM_BOT_TOKEN` | Secret | برای ربات | توکن ربات از `@BotFather` (در مرورگر هیچ‌وقت لو نمی‌رود) |
+| `ADMIN_IDS` | Secret / Var | اختیاری | آیدی عددی ادمین‌ها با کاما (مثلاً `111111111,222222222`) |
+| `FORCE_JOIN_ENABLED` / `CHANNEL` / `URL` | Var | اختیاری | مقادیر پیش‌فرض عضویت اجباری (تنظیمات پنل ادمین اولویت دارد) |
+
+---
+
+<a id="architecture"></a>
+
+## 🧠 زیر کاپوت چه خبر است؟
+
+</div>
+
+```mermaid
+flowchart LR
+    U["📱 Telegram / 🌐 Browser"] -->|"Static UI + /api/*"| W["⚡ 1 Cloudflare Worker"]
+    W -->|"Canvas 2D + WebAudio"| A["📦 Edge Assets (~0.7 MB)"]
+    W -->|"HMAC-SHA256 + Bot Webhook"| T["🤖 Telegram Bot API"]
+    W -->|"Daily & All-Time + Settings"| D[("🗄️ Cloudflare D1")]
+```
+
+<div dir="rtl">
+
+**بدون سرور و بدون خواب:** کل بازی از لبهٔ Cloudflare سرو می‌شود و در صورت قطع شدن Worker، نسخهٔ محلی بدون توقف ادامه می‌دهد و امتیازها را در مرورگر نگه می‌دارد.
+
+<details>
+  <summary><b>💻 اجرای محلی، تست‌ها و دیپلوی با ترمینال (برای توسعه‌دهندگان)</b></summary>
+  <br />
+
+نیازمندی: `Node.js 20+` و `npm`.
 
 <div dir="ltr" align="left">
 
 ```bash
+# Local preview (static build on http://localhost:4173)
 npm install
 npm run build
 npm run preview
-```
 
-</div>
-
-پیش‌نمایش روی `http://localhost:4173` بالا می‌آید. برای اجرای Worker و `D1` محلی:
-
-<div dir="ltr" align="left">
-
-```bash
+# Local Worker + D1 development
 npm run db:migrate:local
 npm run worker:dev
+
+# Typecheck, Playwright E2E smoke tests, and live Worker API tests
+npm run typecheck
+npm test
+npm run test:worker
+
+# Build both dist/ and the single-file dashboard/worker.js
+npm run build:all
 ```
 
-</div>
-
-برای دیپلوی با Wrangler:
-
-<div dir="ltr" align="left">
-
 ```bash
+# Deploy with Wrangler CLI
 npx wrangler login
-npx wrangler d1 create micro-arcade-db
+npx wrangler d1 create micro-arcade-db   # paste database_id into wrangler.jsonc
 npm run build
 npm run db:migrate:remote
 npx wrangler secret put ARCADE_SECRET
@@ -172,44 +284,38 @@ npm run worker:deploy
 
 </div>
 
-مقدار `database_id` که دستور `d1 create` چاپ می‌کند را در `wrangler.jsonc` بگذار. بعد از دیپلوی یک بار آدرس `/api/telegram/setup` را روی دامنهٔ Worker باز کن تا ربات فعال شود. ست‌کردن `ARCADE_SECRET` هم توصیه می‌شود.
+بعد از دیپلوی، یک بار آدرس `/api/telegram/setup` را روی دامنهٔ Worker باز کن تا ربات بیدار شود.
+
+</details>
 
 ---
 
-## 🧠 چطور کار می‌کند؟
+## 📚 مستندات و لینک‌های مفید
 
-**بازی در مرورگر:** گرافیک بازی‌ها با `Canvas 2D` کشیده می‌شود و صداها با `WebAudio` ساخته می‌شوند؛ فایل‌های بازی از سرورهای Cloudflare لود می‌شوند.
-
-**ذخیرهٔ امتیاز:** Worker هر امتیاز را بررسی می‌کند، در `D1` ذخیره می‌کند و جدول روزانه و کلی را برمی‌گرداند.
-
-**ربات تلگرام:** بعد از گذاشتن توکن ربات، پیام‌های تلگرام به همان Worker می‌آیند و ربات با یک دکمهٔ بازی جواب می‌دهد؛ به سرور جدا یا برنامهٔ همیشه‌روشن نیازی نیست.
-
-**اگر Worker قطع باشد:** بازی‌ها با نسخهٔ محلی ادامه پیدا می‌کنند و امتیازها موقتاً در مرورگر ذخیره می‌شوند.
-
----
-
-## 📚 مستندات بیشتر
-
-📖 [راهنمای کامل دیپلوی بدون دستور به فارسی](DEPLOY_DASHBOARD_FA.md)
-
-🎬 [کیت ساخت ویدیو، تامبنیل و سناریو](VIDEO_KIT.md)
-
-🌐 [نسخهٔ انگلیسی README](README.en.md)
-
-🧩 فایل تک‌تیکهٔ [`dashboard/worker.js`](dashboard/worker.js) برای آپلود در داشبورد
-
-🎨 [پرامپت‌ساز بازی‌های تلگرامی](public/prompt-generator/index.html) — بعد از دیپلوی روی `https://<آدرس-ورکر>/prompt-generator/`
+<table>
+  <tr>
+    <td align="center" width="20%"><a href="DEPLOY_DASHBOARD_FA.md"><b>📖 راهنمای دیپلوی</b><br /><sub>قدم‌به‌قدم بدون کد</sub></a></td>
+    <td align="center" width="20%"><a href="VIDEO_KIT.md"><b>🎬 کیت ویدیو</b><br /><sub>سناریو و تامبنیل</sub></a></td>
+    <td align="center" width="20%"><a href="dashboard/worker.js"><b>🧩 فایل ورکر</b><br /><sub>نسخهٔ تک‌فایلی</sub></a></td>
+    <td align="center" width="20%"><a href="public/prompt-generator/index.html"><b>🎨 پرامپت‌ساز</b><br /><sub>بازی خودت را بساز</sub></a></td>
+    <td align="center" width="20%"><a href="README.en.md"><b>🇬🇧 English</b><br /><sub>نسخهٔ انگلیسی</sub></a></td>
+  </tr>
+</table>
 
 ---
 
 ## 📄 مجوز
 
-مجوز پروژه **MIT** است؛ [فایل مجوز](LICENSE) را ببین. فونت‌های Bricolage Grotesque، Space Grotesk، DM Mono و Vazirmatn با مجوز SIL OFL همراه پروژه هستند.
+کد پروژه تحت مجوز **MIT** منتشر شده است — [LICENSE](LICENSE) را ببین. فونت‌های `Bricolage Grotesque`، `Space Grotesk`، `DM Mono` و `Vazirmatn` با مجوز `SIL OFL` همراه پروژه هستند.
 
 </div>
 
+<br />
+
 <div align="center">
 
-**ساخته‌شده با ❤️ برای تلگرام و وب**
+**سکه لازم نیست — اگر خوشت آمد یک ⭐ بینداز و برو کباب‌ها را بچرخان!**
+
+<sub>ساخته‌شده با ❤️ برای تلگرام و وب · MICRO ARCADE</sub>
 
 </div>
